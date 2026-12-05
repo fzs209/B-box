@@ -9,30 +9,46 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.lifecycle.lifecycleScope
+import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.sfa.R
+import io.nekohasekai.sfa.backend.connections.ConnectionsViewModel
 import io.nekohasekai.sfa.backend.dashboard.DashboardViewModel
+import io.nekohasekai.sfa.backend.dashboard.groups.GroupsViewModel
+import io.nekohasekai.sfa.backend.log.LogViewModel
 import io.nekohasekai.sfa.bg.BoxService
 import io.nekohasekai.sfa.bg.ServiceConnection
 import io.nekohasekai.sfa.bg.ServiceNotification
 import io.nekohasekai.sfa.constant.Alert
 import io.nekohasekai.sfa.constant.ServiceMode
 import io.nekohasekai.sfa.constant.Status
+import io.nekohasekai.sfa.database.ProfileContent
 import io.nekohasekai.sfa.database.Settings
+import io.nekohasekai.sfa.flutter.BoxProfiles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 
 /**
- * Miuix UI entry, stage 0 of the UI migration. Runs in the default process
- * and talks to the same backend as the Flutter UI, which stays untouched.
+ * Miuix UI entry. Runs in the default process and talks to the same backend
+ * as the Flutter UI, which stays untouched.
  */
 class MiuixMainActivity :
     ComponentActivity(),
     ServiceConnection.Callback {
     private val dashboardViewModel: DashboardViewModel by viewModels()
+    private val groupsViewModel: GroupsViewModel by viewModels()
+    private val connectionsViewModel: ConnectionsViewModel by viewModels()
+    private val logViewModel: LogViewModel by viewModels()
     private val connection = ServiceConnection(this, this)
     private val startError = MutableStateFlow<String?>(null)
+
+    private val profiles =
+        BoxProfiles(beforeApply = { ProfileContent.requireStableService(dashboardViewModel.serviceStatus.value) }) { recover ->
+            withContext(Dispatchers.Main) { applyProfile(recover) }
+        }
 
     private var notificationPermissionRequested = false
     private var startAfterNotificationPermission = false
@@ -61,6 +77,10 @@ class MiuixMainActivity :
         setContent {
             MiuixApp(
                 dashboardViewModel = dashboardViewModel,
+                groupsViewModel = groupsViewModel,
+                connectionsViewModel = connectionsViewModel,
+                logViewModel = logViewModel,
+                profiles = profiles,
                 startError = startError,
                 onStart = ::requestStart,
                 onStop = { BoxService.stop() },
@@ -80,10 +100,37 @@ class MiuixMainActivity :
 
     override fun onServiceStatusChanged(status: Status) {
         dashboardViewModel.updateServiceStatus(status)
+        groupsViewModel.updateServiceStatus(status)
+        connectionsViewModel.updateServiceStatus(status)
+        logViewModel.updateServiceStatus(status)
     }
 
     override fun onServiceAlert(type: Alert, message: String?) {
         startError.value = message ?: type.name
+    }
+
+    /** Mirrors BoxHost.applyProfile: reload in place, or restart when the service mode changed. */
+    private suspend fun applyProfile(recover: Boolean) {
+        if (!recover && dashboardViewModel.serviceStatus.value in setOf(Status.Starting, Status.Stopping)) {
+            withTimeout(15_000) { dashboardViewModel.serviceStatus.first { it == Status.Started || it == Status.Stopped } }
+        }
+        if (dashboardViewModel.serviceStatus.value != Status.Started && !recover) return
+        if (Settings.selectedProfile == -1L) {
+            BoxService.stop()
+            withTimeout(15_000) { dashboardViewModel.serviceStatus.first { it == Status.Stopped } }
+            return
+        }
+        if (!recover && dashboardViewModel.serviceStatus.value == Status.Started &&
+            Settings.detectServiceMode() == Settings.serviceMode
+        ) {
+            withContext(Dispatchers.IO) { Libbox.newStandaloneCommandClient().serviceReload() }
+            check(BoxService.currentStatus == Status.Started) { "服务在应用配置时停止" }
+        } else {
+            BoxService.stop()
+            withTimeout(15_000) { dashboardViewModel.serviceStatus.first { it == Status.Stopped } }
+            requestStart()
+            withTimeout(30_000) { dashboardViewModel.serviceStatus.first { it == Status.Started } }
+        }
     }
 
     private fun requestStart() {
