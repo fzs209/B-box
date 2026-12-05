@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -75,7 +76,9 @@ internal fun ConnectionsPage(connectionsViewModel: ConnectionsViewModel) {
         if (error != null) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(text = error.orEmpty())
+                    }
                 }
             }
         }
@@ -91,8 +94,10 @@ internal fun ConnectionsPage(connectionsViewModel: ConnectionsViewModel) {
         if (connections.isEmpty()) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(text = if (serviceStatus == Status.Started) "暂无连接" else "服务未运行")
                     Text(text = "服务运行期间的新连接会显示在这里。")
+                    }
                 }
             }
         }

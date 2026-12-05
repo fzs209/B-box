@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -111,7 +113,9 @@ internal fun ProfileDetailPage(
         if (remote) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(text = "远程会话中，断开后才能编辑本地配置。")
+                    }
                 }
             }
         }
@@ -157,6 +161,7 @@ internal fun ProfileDetailPage(
             }
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
                     TextField(
                         value = name,
                         onValueChange = { name = it },
@@ -215,6 +220,7 @@ internal fun ProfileDetailPage(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(text = "保存详情")
+                    }
                     }
                 }
             }

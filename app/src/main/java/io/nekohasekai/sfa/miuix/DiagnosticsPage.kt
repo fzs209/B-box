@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -45,7 +47,9 @@ private fun dashboardServer(serviceStatus: Status): io.nekohasekai.libbox.Comman
 private fun LocalServiceNotice(serviceStatus: Status) {
     if (serviceStatus != Status.Started) {
         Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text(text = "启动本地服务后才能运行此诊断。")
+            }
         }
     }
 }
@@ -135,16 +139,17 @@ internal fun DnsLookupPage(serviceStatus: Status) {
                     label = "域名或 IP（PTR）",
                     singleLine = true,
                     enabled = !busy,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 )
-                Text(text = "记录类型")
+                Text(text = "记录类型", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 TabRow(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     tabs = recordTypes,
                     selectedTabIndex = recordTypeIndex,
                     onTabSelected = { if (!busy) recordTypeIndex = it },
                 )
                 if (serviceStatus == Status.Started) {
-                    Text(text = "DNS 服务器")
+                    Text(text = "DNS 服务器", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                     BasicComponent(
                         title = "自动（DNS 路由）",
                         endActions = {
@@ -218,6 +223,7 @@ internal fun DnsLookupPage(serviceStatus: Status) {
         result?.let { json ->
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     val flags =
                         buildList {
                             if (json.optBoolean("authoritative")) add("AA")
@@ -234,6 +240,7 @@ internal fun DnsLookupPage(serviceStatus: Status) {
                     DnsRecords(json.optJSONArray("answers"), "应答")
                     DnsRecords(json.optJSONArray("authority"), "权威")
                     DnsRecords(json.optJSONArray("additional"), "附加")
+                    }
                 }
             }
         }
@@ -324,7 +331,7 @@ internal fun EndpointProbePage(serviceStatus: Status, outboundTags: List<String>
                     label = "目标主机或 URL",
                     singleLine = true,
                     readOnly = busy,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 )
                 TextField(
                     value = port,
@@ -333,7 +340,7 @@ internal fun EndpointProbePage(serviceStatus: Status, outboundTags: List<String>
                     singleLine = true,
                     readOnly = busy,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 )
                 TextField(
                     value = sni,
@@ -341,15 +348,16 @@ internal fun EndpointProbePage(serviceStatus: Status, outboundTags: List<String>
                     label = "SNI（可空）",
                     singleLine = true,
                     readOnly = busy,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 )
-                Text(text = "模式")
+                Text(text = "模式", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 TabRow(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     tabs = modes.map { if (it == "auto") "自动" else it.uppercase() },
                     selectedTabIndex = modeIndex,
                     onTabSelected = { if (!busy) modeIndex = it },
                 )
-                Text(text = "出站")
+                Text(text = "出站", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 val options = listOf("") + outboundTags.filter { it.isNotEmpty() }
                 options.forEach { tag ->
                     BasicComponent(
@@ -388,7 +396,9 @@ internal fun EndpointProbePage(serviceStatus: Status, outboundTags: List<String>
         report?.let { text ->
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     SelectionContainer { Text(text = text) }
+                    }
                 }
             }
         }
@@ -504,10 +514,11 @@ internal fun RouteMatchPage(serviceStatus: Status) {
                     label = "目标域名、IP 或 URL",
                     singleLine = true,
                     readOnly = busy,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 )
-                Text(text = "网络")
+                Text(text = "网络", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 TabRow(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     tabs = networks.map { it.uppercase() },
                     selectedTabIndex = networkIndex,
                     onTabSelected = { if (!busy) networkIndex = it },
@@ -519,7 +530,7 @@ internal fun RouteMatchPage(serviceStatus: Status) {
                     singleLine = true,
                     readOnly = busy,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 )
                 TextField(
                     value = protocol,
@@ -527,7 +538,7 @@ internal fun RouteMatchPage(serviceStatus: Status) {
                     label = "协议（可空）",
                     singleLine = true,
                     readOnly = busy,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 )
                 TextField(
                     value = packageName,
@@ -535,7 +546,7 @@ internal fun RouteMatchPage(serviceStatus: Status) {
                     label = "包名（可空）",
                     singleLine = true,
                     readOnly = busy,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 )
                 SwitchPreference(
                     checked = resolveDns,
@@ -565,7 +576,9 @@ internal fun RouteMatchPage(serviceStatus: Status) {
         summary?.let { text ->
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     SelectionContainer { Text(text = text) }
+                    }
                 }
             }
         }

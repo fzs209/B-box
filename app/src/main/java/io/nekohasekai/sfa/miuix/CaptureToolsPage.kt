@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -179,8 +180,10 @@ internal fun ProcessingPage(backend: MiuixBackend, onOpenRule: (String, String, 
     ) {
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Text(text = "规则保存在当前选中的配置中，保存前会校验整份配置。")
                 TextButton(text = "重新加载", onClick = { load() }, enabled = !busy, modifier = Modifier.fillMaxWidth())
+                }
             }
         }
         if (error != null) item { Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty()) } }
@@ -190,7 +193,7 @@ internal fun ProcessingPage(backend: MiuixBackend, onOpenRule: (String, String, 
         } else {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Text(text = "HTTP 改写")
+                    Text(text = "HTTP 改写", modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                     SwitchPreference(
                         checked = rewrite?.optBoolean("enabled") == true,
                         onCheckedChange = { value ->
@@ -205,8 +208,8 @@ internal fun ProcessingPage(backend: MiuixBackend, onOpenRule: (String, String, 
                 val rules = rewrite?.optJSONArray(kind)?.toJsonObjects().orEmpty()
                 item {
                     Card(modifier = Modifier.fillMaxWidth()) {
-                        Text(text = label)
-                        if (rules.isEmpty()) Text(text = "没有规则。")
+                        Text(text = label, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+                        if (rules.isEmpty()) Text(text = "没有规则。", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                         rules.forEachIndexed { index, rule ->
                             BasicComponent(
                                 title = rule.optString("name").ifEmpty { "$label ${index + 1}" },
@@ -226,7 +229,7 @@ internal fun ProcessingPage(backend: MiuixBackend, onOpenRule: (String, String, 
             }
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Text(text = "脚本")
+                    Text(text = "脚本", modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                     SwitchPreference(
                         checked = scripts?.optBoolean("enabled") == true,
                         onCheckedChange = { value ->
@@ -241,8 +244,8 @@ internal fun ProcessingPage(backend: MiuixBackend, onOpenRule: (String, String, 
                 val rules = scripts?.optJSONArray(kind)?.toJsonObjects().orEmpty()
                 item {
                     Card(modifier = Modifier.fillMaxWidth()) {
-                        Text(text = label)
-                        if (rules.isEmpty()) Text(text = "没有脚本。")
+                        Text(text = label, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+                        if (rules.isEmpty()) Text(text = "没有脚本。", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                         rules.forEachIndexed { index, rule ->
                             BasicComponent(
                                 title = rule.optString("name").ifEmpty { "$label ${index + 1}" },
@@ -516,7 +519,7 @@ internal fun ProcessingRulePage(
     ) {
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = if (isScript) "脚本规则（$kind）" else "改写规则（$kind）")
+                Text(text = if (isScript) "脚本规则（$kind）" else "改写规则（$kind）", modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                 SwitchPreference(
                     checked = jsonMode,
                     onCheckedChange = { next ->
@@ -605,7 +608,7 @@ internal fun ProcessingRulePage(
                     Button(onClick = { runScript() }, enabled = !busy && running, modifier = Modifier.fillMaxWidth()) {
                         Text(text = "运行脚本（调试）")
                     }
-                    Text(text = "运行使用当前正在运行的配置；保存后需让服务应用新配置，版本不一致时后端会拒绝。")
+                    Text(text = "运行使用当前正在运行的配置；保存后需让服务应用新配置，版本不一致时后端会拒绝。", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                     if (!running) Text(text = "启动服务后才能运行脚本。")
                 }
                 if (runOutput.isNotEmpty()) {
@@ -684,10 +687,12 @@ internal fun ScriptStoragePage(backend: MiuixBackend) {
     ) {
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Text(text = if (available()) "脚本存储只读展示，清空后脚本的持久化数据被删除。" else "先停止本地服务，再管理脚本存储。")
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { refresh() }, enabled = !busy, modifier = Modifier.weight(1f)) { Text(text = "刷新") }
                     TextButton(text = "清空全部", onClick = { pendingClear = "" }, enabled = !busy && available(), modifier = Modifier.weight(1f))
+                }
                 }
             }
         }
@@ -723,8 +728,10 @@ internal fun ScriptStoragePage(backend: MiuixBackend) {
         if (corrupt.isNotEmpty()) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(text = "已隔离的存储文件")
                     SelectionContainer { Text(text = corrupt.joinToString("\n")) }
+                    }
                 }
             }
         }
@@ -853,7 +860,7 @@ internal fun BreakpointsPage(backend: MiuixBackend, onOpenPaused: (String) -> Un
                     summary = if (enabled) "匹配的消息在此等待决定" else "消息直接转发，不暂停",
                     enabled = !busy && snapshot != null,
                 )
-                Text(text = "只有正在记录的 HTTP 消息能暂停，先开始抓包。停止抓包或关闭此开关会把暂停的消息原样转发。规则保存在本机，重启后暂停自动关闭。")
+                Text(text = "只有正在记录的 HTTP 消息能暂停，先开始抓包。停止抓包或关闭此开关会把暂停的消息原样转发。规则保存在本机，重启后暂停自动关闭。", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(text = "刷新", onClick = { load() }, enabled = !busy, modifier = Modifier.weight(1f))
                     TextButton(
@@ -879,8 +886,8 @@ internal fun BreakpointsPage(backend: MiuixBackend, onOpenPaused: (String) -> Un
         if (message != null) item { Card(modifier = Modifier.fillMaxWidth()) { Text(text = message.orEmpty()) } }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "暂停的消息")
-                if (paused.isEmpty()) Text(text = "没有暂停的消息。")
+                Text(text = "暂停的消息", modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+                if (paused.isEmpty()) Text(text = "没有暂停的消息。", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 paused.forEach { item ->
                     BasicComponent(
                         title = "${item.str("method")} ${item.str("url")}",
@@ -893,8 +900,8 @@ internal fun BreakpointsPage(backend: MiuixBackend, onOpenPaused: (String) -> Un
         }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "断点规则")
-                if (rules.isEmpty()) Text(text = "没有断点规则。")
+                Text(text = "断点规则", modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+                if (rules.isEmpty()) Text(text = "没有断点规则。", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 rules.forEachIndexed { index, rule ->
                     BasicComponent(
                         title = rule.str("url").ifEmpty { "任意 URL" },
@@ -919,11 +926,11 @@ internal fun BreakpointsPage(backend: MiuixBackend, onOpenPaused: (String) -> Un
         if (editingIndex != null) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Text(text = if ((editingIndex ?: -1) < 0) "新规则" else "编辑规则")
-                    TextField(value = ruleUrl, onValueChange = { ruleUrl = it }, label = if (ruleRegex) "URL 正则" else "URL 包含", singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Text(text = if ((editingIndex ?: -1) < 0) "新规则" else "编辑规则", modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+                    TextField(value = ruleUrl, onValueChange = { ruleUrl = it }, label = if (ruleRegex) "URL 正则" else "URL 包含", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
                     SwitchPreference(checked = ruleRegex, onCheckedChange = { ruleRegex = it }, title = "使用正则表达式", enabled = !busy)
-                    TextField(value = ruleMethod, onValueChange = { ruleMethod = it }, label = "方法（空为任意）", singleLine = true, modifier = Modifier.fillMaxWidth())
-                    TextField(value = ruleStatus, onValueChange = { ruleStatus = it }, label = "响应状态（如 404、5xx）", singleLine = true, modifier = Modifier.fillMaxWidth())
+                    TextField(value = ruleMethod, onValueChange = { ruleMethod = it }, label = "方法（空为任意）", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+                    TextField(value = ruleStatus, onValueChange = { ruleStatus = it }, label = "响应状态（如 404、5xx）", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
                     SwitchPreference(checked = ruleRequest, onCheckedChange = { ruleRequest = it }, title = "暂停请求", enabled = !busy)
                     SwitchPreference(checked = ruleResponse, onCheckedChange = { ruleResponse = it }, title = "暂停响应", enabled = !busy)
                     SwitchPreference(checked = ruleEnabled, onCheckedChange = { ruleEnabled = it }, title = "启用", enabled = !busy)
@@ -1062,7 +1069,7 @@ internal fun PausedMessagePage(backend: MiuixBackend, id: String, onResolved: ()
         } else {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Text(text = "暂停于${if (isResponse) "响应" else "请求"}阶段")
+                    Text(text = "暂停于${if (isResponse) "响应" else "请求"}阶段", modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                     if (!isResponse) {
                         SwitchPreference(
                             checked = respondLocally,
@@ -1075,10 +1082,10 @@ internal fun PausedMessagePage(backend: MiuixBackend, id: String, onResolved: ()
                     if (!isResponse && respondLocally) {
                         TextField(value = mockStatus, onValueChange = { mockStatus = it }, label = "状态码", singleLine = true, modifier = Modifier.fillMaxWidth())
                         MonoField("响应头", mockHeaders, { mockHeaders = it }, enabled = !busy)
-                        Text(text = "内容格式")
+                        Text(text = "内容格式", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                         TabRow(tabs = byteFormats, selectedTabIndex = byteFormats.indexOf(mockFormat), onTabSelected = { mockFormat = byteFormats[it] })
                         MonoField("响应体", mockBody, { mockBody = it }, enabled = !busy)
-                        Text(text = "上游服务器不会被联系，此响应会记入抓包列表。")
+                        Text(text = "上游服务器不会被联系，此响应会记入抓包列表。", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                     } else {
                         if (isResponse) {
                             TextField(value = status, onValueChange = { status = it }, label = "状态码", singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -1211,6 +1218,7 @@ internal fun ComposerPage(backend: MiuixBackend, running: Boolean, templateId: S
     ) {
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Text(text = "经正在运行的本地服务发送一个独立请求，结果记入抓包记录。")
                 TextField(value = method, onValueChange = { method = it }, label = "方法", singleLine = true, modifier = Modifier.fillMaxWidth())
                 TextField(value = url, onValueChange = { url = it }, label = "URL", singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -1266,6 +1274,7 @@ internal fun ComposerPage(backend: MiuixBackend, running: Boolean, templateId: S
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                }
             }
         }
         if (error != null) item { Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty()) } }
@@ -1363,16 +1372,16 @@ internal fun ReplayPage(backend: MiuixBackend, running: Boolean, id: String, onS
     ) {
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "经正在运行的服务重发此请求；只发送与原记录不同的部分，其余按记录重发。")
-                TextField(value = method, onValueChange = { method = it }, label = "方法", singleLine = true, modifier = Modifier.fillMaxWidth())
-                TextField(value = url, onValueChange = { url = it }, label = "URL", singleLine = true, modifier = Modifier.fillMaxWidth())
+                Text(text = "经正在运行的服务重发此请求；只发送与原记录不同的部分，其余按记录重发。", modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+                TextField(value = method, onValueChange = { method = it }, label = "方法", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+                TextField(value = url, onValueChange = { url = it }, label = "URL", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
                 MonoField("请求头", headers, { headers = it }, enabled = !busy)
                 SwitchPreference(checked = customBody, onCheckedChange = { customBody = it }, title = "使用自定义体", summary = "关闭时使用抓到的体", enabled = !busy)
                 if (customBody) {
                     TabRow(tabs = byteFormats, selectedTabIndex = byteFormats.indexOf(bodyFormat), onTabSelected = { bodyFormat = byteFormats[it] })
                     MonoField("请求体", body, { body = it }, enabled = !busy)
                 }
-                TextField(value = iterations, onValueChange = { iterations = it }, label = "重复次数（顺序发送）", singleLine = true, modifier = Modifier.fillMaxWidth())
+                TextField(value = iterations, onValueChange = { iterations = it }, label = "重复次数（顺序发送）", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { send() }, enabled = !busy && running, modifier = Modifier.weight(1f)) {
                         Text(text = "重放")
@@ -1391,7 +1400,7 @@ internal fun ReplayPage(backend: MiuixBackend, running: Boolean, id: String, onS
                         )
                     }
                 }
-                if (!running) Text(text = "启动服务后才能重放。")
+                if (!running) Text(text = "启动服务后才能重放。", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 results.forEach { Text(text = it) }
             }
         }
@@ -1470,6 +1479,7 @@ internal fun StreamInjectPage(
     ) {
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
                 SelectionContainer { Text(text = "流 ID：$streamId") }
                 Text(text = "方向")
                 TabRow(
@@ -1509,6 +1519,7 @@ internal fun StreamInjectPage(
                     }
                 }
                 if (!running) Text(text = "启动服务后才能注入。")
+                }
             }
         }
         if (error != null) item { Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty()) } }
@@ -1553,6 +1564,7 @@ internal fun CollectionPage(backend: MiuixBackend, onOpenComposer: (String) -> U
     ) {
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Text(text = "保存的请求模板保存在本机，清空抓包记录不会删除它们。点按模板在组包页打开。")
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { load() }, enabled = !busy, modifier = Modifier.weight(1f)) { Text(text = "刷新") }
@@ -1602,6 +1614,7 @@ internal fun CollectionPage(backend: MiuixBackend, onOpenComposer: (String) -> U
                         enabled = !busy,
                         modifier = Modifier.weight(1f),
                     )
+                }
                 }
             }
         }
@@ -1731,9 +1744,9 @@ internal fun ThrottlePage(backend: MiuixBackend) {
     ) {
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "弱网模拟作用于整个进程的记录流量；参数保存在本机，重启后自动关闭。")
+                Text(text = "弱网模拟作用于整个进程的记录流量；参数保存在本机，重启后自动关闭。", modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                 SwitchPreference(checked = enabled, onCheckedChange = { enabled = it }, title = "启用弱网模拟", enabled = !busy)
-                Text(text = "预设")
+                Text(text = "预设", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 val presets = listOf(
                     Triple("slow_3g", "Slow 3G", Triple("50", "25", "400")),
                     Triple("fast_3g", "Fast 3G", Triple("180", "80", "150")),
@@ -1752,9 +1765,9 @@ internal fun ThrottlePage(backend: MiuixBackend) {
                         },
                     )
                 }
-                TextField(value = download, onValueChange = { download = it; preset = "" }, label = "下载上限 KB/s（空为不限）", singleLine = true, modifier = Modifier.fillMaxWidth())
-                TextField(value = upload, onValueChange = { upload = it; preset = "" }, label = "上传上限 KB/s（空为不限）", singleLine = true, modifier = Modifier.fillMaxWidth())
-                TextField(value = latency, onValueChange = { latency = it; preset = "" }, label = "附加延迟 ms（空为 0）", singleLine = true, modifier = Modifier.fillMaxWidth())
+                TextField(value = download, onValueChange = { download = it; preset = "" }, label = "下载上限 KB/s（空为不限）", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+                TextField(value = upload, onValueChange = { upload = it; preset = "" }, label = "上传上限 KB/s（空为不限）", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+                TextField(value = latency, onValueChange = { latency = it; preset = "" }, label = "附加延迟 ms（空为 0）", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
                 MonoField("主机（每行一个，空为全部）", hosts, { hosts = it }, enabled = !busy)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { save() }, enabled = !busy, modifier = Modifier.weight(1f)) { Text(text = "保存") }

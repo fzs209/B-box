@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
@@ -525,8 +526,10 @@ internal fun MiuixApp(
                                 .fillMaxWidth()
                                 .padding(16.dp),
                     ) {
+                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                         Text(text = importNotice.orEmpty())
                         Button(onClick = onDismissImportMessage) { Text(text = "知道了") }
+                        }
                     }
                 }
             }
@@ -556,6 +559,7 @@ private fun DashboardPage(
     ) {
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Text(text = "服务状态：${statusLabel(state.serviceStatus)}")
                 Text(text = "上行总量：${state.uplinkTotal}")
                 Text(text = "下行总量：${state.downlinkTotal}")
@@ -566,11 +570,13 @@ private fun DashboardPage(
                 if (state.goroutines.isNotEmpty()) {
                     Text(text = "协程：${state.goroutines}")
                 }
+                }
             }
         }
         if (state.clashModeVisible && state.clashModes.size > 1) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(text = "路由模式")
                     TabRow(
                         tabs = state.clashModes,
@@ -592,6 +598,7 @@ private fun DashboardPage(
                             }
                         },
                     )
+                    }
                 }
             }
         }
@@ -627,7 +634,9 @@ private fun DashboardPage(
         if (shownError != null) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(text = shownError)
+                    }
                 }
             }
         }

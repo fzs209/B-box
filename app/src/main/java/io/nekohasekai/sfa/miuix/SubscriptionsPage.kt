@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
@@ -107,7 +108,9 @@ internal fun SubscriptionsPage(
         if (remote) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(text = "远程会话中，断开后才能编辑本地配置。")
+                    }
                 }
             }
         }
@@ -133,7 +136,9 @@ internal fun SubscriptionsPage(
         if (!selected) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(text = "添加订阅需要先将此配置设为当前配置；已有订阅可在此更新、编辑或删除。")
+                    }
                 }
             }
         }

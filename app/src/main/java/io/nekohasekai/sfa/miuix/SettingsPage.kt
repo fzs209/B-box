@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
@@ -119,7 +121,7 @@ internal fun AppearancePage(themeName: String, onThemeChange: (String) -> Unit) 
     ) {
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "主题")
+                Text(text = "主题", modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                 options.forEach { (value, label) ->
                     BasicComponent(
                         title = label,
@@ -129,7 +131,7 @@ internal fun AppearancePage(themeName: String, onThemeChange: (String) -> Unit) 
                         onClick = { onThemeChange(value) },
                     )
                 }
-                Text(text = "主题选择与原界面共用同一偏好存储。强调色等其他外观选项尚未迁移。")
+                Text(text = "主题选择与原界面共用同一偏好存储。强调色等其他外观选项尚未迁移。", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 12.dp))
             }
         }
     }
@@ -325,7 +327,7 @@ internal fun CoreSettingsPage(backend: MiuixBackend, serviceStatus: Status) {
                     label = "内存上限（MiB，10–4096）",
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 )
                 TextButton(
                     text = "保存内存上限",
@@ -508,13 +510,14 @@ internal fun AccessPage(backend: MiuixBackend) {
                     title = "托管应用列表",
                     enabled = !busy,
                 )
-                Text(text = "模式")
+                Text(text = "模式", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 TabRow(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     tabs = listOf("绕过所选应用", "代理所选应用"),
                     selectedTabIndex = if (mode == 2) 1 else 0,
                     onTabSelected = { if (!busy && !managed) mode = if (it == 1) 2 else 1 },
                 )
-                Text(text = "已选 ${effectiveSelected.size} 个应用")
+                Text(text = "已选 ${effectiveSelected.size} 个应用", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 if (dirty) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         TextButton(text = "放弃修改", onClick = { loadDraft() }, enabled = !busy, modifier = Modifier.weight(1f))
@@ -554,7 +557,7 @@ internal fun AccessPage(backend: MiuixBackend) {
                     onValueChange = { query = it },
                     label = "搜索应用",
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 )
                 SwitchPreference(
                     checked = showSystem,
@@ -571,8 +574,9 @@ internal fun AccessPage(backend: MiuixBackend) {
                     onCheckedChange = { selectedOnly = it },
                     title = "仅显示已选",
                 )
-                Text(text = "应用查询方式")
+                Text(text = "应用查询方式", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 TabRow(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     tabs = listOf("Shizuku", "Root"),
                     selectedTabIndex = if (queryMode == Settings.PACKAGE_QUERY_MODE_ROOT) 1 else 0,
                     onTabSelected = { index ->
@@ -607,8 +611,10 @@ internal fun AccessPage(backend: MiuixBackend) {
         if (loaded == null) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     CircularProgressIndicator()
                     Text(text = "正在加载应用…")
+                    }
                 }
             }
         } else if (visibleApps.isEmpty()) {
@@ -777,10 +783,10 @@ internal fun BackupPage(backend: MiuixBackend, onPreferencesRestored: () -> Unit
         }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "远程")
+                Text(text = "远程", modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                 val current = account
                 if (!accountLoaded) {
-                    Text(text = "正在加载账户…")
+                    Text(text = "正在加载账户…", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 12.dp))
                 } else if (current == null) {
                     BasicComponent(
                         title = "没有账户",
@@ -835,13 +841,14 @@ internal fun BackupPage(backend: MiuixBackend, onPreferencesRestored: () -> Unit
         }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "本地")
+                Text(text = "本地", modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                 SettingsRow("备份到文件", "导出 B-box-backup.json") { backupLocal() }
                 SettingsRow("从文件恢复", "选择备份文件恢复") { scopeForRemote = false }
             }
         }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Text(text = "恢复策略")
                 TabRow(
                     tabs = listOf("兼容", "覆盖"),
@@ -855,6 +862,7 @@ internal fun BackupPage(backend: MiuixBackend, onPreferencesRestored: () -> Unit
                         }
                     },
                 )
+                }
             }
         }
     }

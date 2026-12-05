@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -80,22 +82,28 @@ internal fun GroupsPage(groupsViewModel: GroupsViewModel) {
         if (error != null) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(text = error.orEmpty())
+                    }
                 }
             }
         }
         if (serviceStatus != Status.Started && state.groups.isEmpty()) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(text = "服务未运行")
                     Text(text = "启动服务后显示分组与节点。")
+                    }
                 }
             }
         } else if (state.isLoading && state.groups.isEmpty()) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     CircularProgressIndicator()
                     Text(text = "正在加载分组…")
+                    }
                 }
             }
         }

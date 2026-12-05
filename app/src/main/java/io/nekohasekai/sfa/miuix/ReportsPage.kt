@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -93,8 +95,10 @@ internal fun ReportsListPage(
         if (loaded == null) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     CircularProgressIndicator()
                     Text(text = "正在加载报告…")
+                    }
                 }
             }
         } else if (loaded.isEmpty()) {
@@ -209,8 +213,10 @@ internal fun ReportDetailPage(
         if (loaded == null) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     CircularProgressIndicator()
                     Text(text = "正在加载报告文件…")
+                    }
                 }
             }
         } else {
@@ -235,7 +241,7 @@ internal fun ReportDetailPage(
         }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "导出")
+                Text(text = "导出", modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                 SwitchPreference(
                     checked = includeConfig,
                     onCheckedChange = { includeConfig = it },
@@ -338,6 +344,7 @@ internal fun ReportTextPage(backend: MiuixBackend, kind: String, id: String, nam
     ) {
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 when {
                     error != null -> Text(text = error.orEmpty())
                     content == null -> {
@@ -345,6 +352,7 @@ internal fun ReportTextPage(backend: MiuixBackend, kind: String, id: String, nam
                         Text(text = "正在加载…")
                     }
                     else -> SelectionContainer { Text(text = content.orEmpty()) }
+                }
                 }
             }
         }

@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -172,7 +174,9 @@ internal fun QrImportPage(
         if (remote) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(text = "远程会话中，断开后才能导入本地配置。")
+                    }
                 }
             }
         }
@@ -188,9 +192,11 @@ internal fun QrImportPage(
         }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Text(text = "从图片识别二维码导入配置或订阅。多张二维码组成的配置可逐张添加图片继续扫描。")
                 if (total > 0) {
                     Text(text = "进度：$decoded/$total")
+                }
                 }
             }
         }
@@ -205,6 +211,7 @@ internal fun QrImportPage(
         }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 TextField(
                     value = pasted,
                     onValueChange = { pasted = it },
@@ -217,6 +224,7 @@ internal fun QrImportPage(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(text = "导入粘贴内容")
+                }
                 }
             }
         }

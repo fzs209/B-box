@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -237,7 +238,7 @@ internal fun ToolsHomePage(
     ) {
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "网络诊断")
+                Text(text = "网络诊断", modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                 ToolRow("网络质量", "延迟、下载与上传容量") { onOpen(ToolsDestination.Quality) }
                 ToolRow("STUN 测试", "外部地址与 NAT 类型") { onOpen(ToolsDestination.Stun) }
                 ToolRow("路由匹配测试", "目标命中的路由规则") { onOpen(ToolsDestination.RouteMatch) }
@@ -247,9 +248,9 @@ internal fun ToolsHomePage(
         }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "端点")
+                Text(text = "端点", modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                 if (!running) {
-                    Text(text = "服务未运行，启动后显示端点状态。")
+                    Text(text = "服务未运行，启动后显示端点状态。", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 }
                 if (tailscaleState.endpoints.isNotEmpty()) {
                     ToolRow("Tailscale", tailscaleState.endpoints.joinToString { it.endpointTag }) {
@@ -274,19 +275,19 @@ internal fun ToolsHomePage(
                 if (running && tailscaleState.endpoints.isEmpty() && openVpnState.endpoints.isEmpty() &&
                     openConnectState.endpoints.isEmpty() && usbipState.servers.isEmpty()
                 ) {
-                    Text(text = "当前配置没有端点。")
+                    Text(text = "当前配置没有端点。", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 12.dp))
                 }
             }
         }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "抓包与脚本")
+                Text(text = "抓包与脚本", modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                 ToolRow("抓包与脚本", "请求记录、MITM、处理规则、断点与重放") { onOpen(ToolsDestination.Capture) }
             }
         }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "其他")
+                Text(text = "其他", modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                 ToolRow("规则集", "更新当前配置的远程规则集") { onOpen(ToolsDestination.RuleSets) }
                 ToolRow("崩溃报告", "查看与导出") { onOpen(ToolsDestination.Reports("crash")) }
                 ToolRow("内存报告", "查看与导出") { onOpen(ToolsDestination.Reports("oom")) }
@@ -337,7 +338,7 @@ internal fun NetworkQualityPage(backend: MiuixBackend, running: Boolean, outboun
                     singleLine = true,
                     readOnly = state.isRunning,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 )
                 if (running) {
                     OutboundSelector(outboundTags, outbound, enabled = !state.isRunning) { outbound = it }
@@ -354,8 +355,9 @@ internal fun NetworkQualityPage(backend: MiuixBackend, running: Boolean, outboun
                     title = "HTTP/3",
                     enabled = !state.isRunning,
                 )
-                Text(text = "时长")
+                Text(text = "时长", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 TabRow(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     tabs = listOf("30 s", "60 s"),
                     selectedTabIndex = secondsIndex,
                     onTabSelected = { if (!state.isRunning) secondsIndex = it },
@@ -395,11 +397,13 @@ internal fun NetworkQualityPage(backend: MiuixBackend, running: Boolean, outboun
         if (state.phase >= 0) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(text = "延迟：${state.idleLatencyMs} ms")
                     Text(text = "下载：${String.format("%.2f", state.downloadCapacity / 1_000_000.0)} Mbps")
                     Text(text = "上传：${String.format("%.2f", state.uploadCapacity / 1_000_000.0)} Mbps")
                     Text(text = "下载 RPM：${state.downloadRPM}")
                     Text(text = "上传 RPM：${state.uploadRPM}")
+                    }
                 }
             }
         }
@@ -449,7 +453,7 @@ internal fun StunPage(backend: MiuixBackend, running: Boolean, outboundTags: Lis
                     label = "STUN 服务器",
                     singleLine = true,
                     readOnly = state.isRunning,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 )
                 if (running) {
                     OutboundSelector(outboundTags, outbound, enabled = !state.isRunning) { outbound = it }
@@ -478,11 +482,13 @@ internal fun StunPage(backend: MiuixBackend, running: Boolean, outboundTags: Lis
         if (state.phase >= 0) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(text = "外部地址：${state.externalAddr}")
                     Text(text = "延迟：${state.latencyMs} ms")
                     if (state.natTypeSupported) {
                         Text(text = "NAT 映射：${Libbox.formatNATMapping(state.natMapping)}")
                         Text(text = "NAT 过滤：${Libbox.formatNATFiltering(state.natFiltering)}")
+                    }
                     }
                 }
             }
@@ -605,10 +611,10 @@ private fun TailscaleEndpointCard(
     onOpenTransfers: () -> Unit,
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
-        Text(text = endpoint.endpointTag)
-        Text(text = "状态：${endpoint.stateText}")
+        Text(text = endpoint.endpointTag, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+        Text(text = "状态：${endpoint.stateText}", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
         if (endpoint.networkName.isNotEmpty()) {
-            Text(text = "网络：${endpoint.networkName}")
+            Text(text = "网络：${endpoint.networkName}", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
         }
         endpoint.selfPeer?.tailscaleIPs?.takeIf { it.isNotEmpty() }?.let { ips ->
             Text(text = "地址：${ips.joinToString("、")}")
@@ -617,11 +623,11 @@ private fun TailscaleEndpointCard(
             TextButton(text = "登录", onClick = { onOpenUrl(endpoint.authURL) }, modifier = Modifier.fillMaxWidth())
         }
         if (endpoint.canShareFiles) {
-            Text(text = "Taildrop")
+            Text(text = "Taildrop", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
             ToolRow("已接收文件", "${endpoint.waitingFileCount} 个等待") { onOpenInbox() }
             ToolRow("传输", "发送进度") { onOpenTransfers() }
         }
-        Text(text = "出口节点")
+        Text(text = "出口节点", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
         val exitOptions = endpoint.userGroups.flatMap { it.peers }.filter { it.exitNodeOption }
         BasicComponent(
             title = "无",
@@ -691,6 +697,7 @@ internal fun TailscalePeerPage(
         } else {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(text = peer.displayName)
                     Text(text = "地址：${peer.tailscaleIPs.joinToString("、")}")
                     if (peer.os.isNotEmpty()) {
@@ -699,10 +706,12 @@ internal fun TailscalePeerPage(
                     Text(text = "状态：${if (peer.online) "在线" else "离线"}")
                     Text(text = "下载：${formatBytes(peer.rxBytes)}")
                     Text(text = "上传：${formatBytes(peer.txBytes)}")
+                    }
                 }
             }
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Button(
                         onClick = {
                             if (pingState.isRunning) {
@@ -739,6 +748,7 @@ internal fun TailscalePeerPage(
                     }
                     if (pingState.error.isNotEmpty()) {
                         Text(text = "错误：${pingState.error}")
+                    }
                     }
                 }
             }
@@ -782,7 +792,9 @@ internal fun TailscalePeerPage(
             if (peer.sshHostKeys.isNotEmpty()) {
                 item {
                     Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                         Text(text = "SSH 终端在后续阶段迁移。")
+                        }
                     }
                 }
             }
@@ -903,6 +915,7 @@ internal fun TransfersPage() {
         }
         items(sessions, key = { it.id }) { session ->
             Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Text(text = session.peerName)
                 session.files.forEach { file ->
                     Text(text = file.name)
@@ -933,6 +946,7 @@ internal fun TransfersPage() {
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
+                }
             }
         }
     }
@@ -1006,6 +1020,7 @@ private fun OpenVpnEndpointCard(
     onCancel: () -> Unit,
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
         Text(text = endpoint.endpointTag)
         Text(text = "状态：${endpoint.stateText}")
         if (endpoint.error.isNotEmpty()) {
@@ -1067,6 +1082,7 @@ private fun OpenVpnEndpointCard(
                 }
             }
         }
+        }
     }
 }
 
@@ -1116,10 +1132,10 @@ private fun OpenConnectEndpointCard(
     onCancel: () -> Unit,
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
-        Text(text = endpoint.endpointTag)
-        Text(text = "状态：${endpoint.stateText}")
+        Text(text = endpoint.endpointTag, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+        Text(text = "状态：${endpoint.stateText}", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
         if (endpoint.error.isNotEmpty()) {
-            Text(text = "错误：${endpoint.error}")
+            Text(text = "错误：${endpoint.error}", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
         }
         endpoint.tunnelInfo?.let { info ->
             if (info.server.isNotEmpty()) Text(text = "服务器：${info.server}")
@@ -1129,7 +1145,7 @@ private fun OpenConnectEndpointCard(
         }
         val challenge = endpoint.authChallenge
         if (challenge != null) {
-            Text(text = "认证")
+            Text(text = "认证", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 12.dp))
             if (challenge.banner.isNotEmpty()) Text(text = challenge.banner)
             if (challenge.message.isNotEmpty()) Text(text = challenge.message)
             if (challenge.error.isNotEmpty()) Text(text = challenge.error)
@@ -1225,17 +1241,17 @@ internal fun UsbipPage(backend: MiuixBackend, running: Boolean) {
         }
         items(state.servers, key = { it.serverTag }) { server ->
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = server.serverTag)
+                Text(text = server.serverTag, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                 if (server.devices.isEmpty()) {
-                    Text(text = "没有共享设备")
+                    Text(text = "没有共享设备", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 }
                 server.devices.forEach { device ->
                     Text(text = "${device.product.ifEmpty { device.busId }} · ${device.state}")
                     Text(text = "总线：${device.busId} · ${device.vendorId}:${device.productId}")
                 }
-                Text(text = "附加 USB 设备")
+                Text(text = "附加 USB 设备", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 if (devices.isEmpty()) {
-                    Text(text = "没有 USB 设备")
+                    Text(text = "没有 USB 设备", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 }
                 devices.forEach { (deviceName, label) ->
                     BasicComponent(
@@ -1271,7 +1287,7 @@ internal fun UsbipPage(backend: MiuixBackend, running: Boolean) {
         if (provided.isNotEmpty()) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Text(text = "本机提供的设备")
+                    Text(text = "本机提供的设备", modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                     provided.forEach { device ->
                         BasicComponent(
                             title = device.label,
@@ -1343,11 +1359,11 @@ internal fun RuleSetsPage(backend: MiuixBackend, profiles: BoxProfiles, running:
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
                 if (profileId == -1L) {
-                    Text(text = "尚未选择配置")
+                    Text(text = "尚未选择配置", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 } else if (tags.isEmpty()) {
-                    Text(text = "当前配置没有远程规则集")
+                    Text(text = "当前配置没有远程规则集", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 } else {
-                    Text(text = "远程规则集")
+                    Text(text = "远程规则集", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                     if (!running) {
                         Text(text = "启动本地服务后才能更新规则集。")
                     }

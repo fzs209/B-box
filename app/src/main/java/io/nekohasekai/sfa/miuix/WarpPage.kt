@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -122,21 +124,27 @@ internal fun WarpPage(profiles: BoxProfiles, warp: BoxWarp) {
         if (remote) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(text = "远程会话中，断开后才能注册 WARP。")
+                    }
                 }
             }
         }
         if (profileId == -1L) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(text = "先选择一个配置，再注册 WARP。")
+                    }
                 }
             }
         }
         if (registeringElsewhere) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(text = "WARP 注册正在进行中。")
+                    }
                 }
             }
         }
@@ -157,12 +165,13 @@ internal fun WarpPage(profiles: BoxProfiles, warp: BoxWarp) {
                         title = "已注册待保存",
                         summary = pendingLabel ?: "WARP",
                     )
-                    Text(text = "重试会把已注册节点保存到原配置；放弃会丢弃该节点。")
+                    Text(text = "重试会把已注册节点保存到原配置；放弃会丢弃该节点。", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 12.dp))
                 }
             }
         } else {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     TextField(
                         value = name,
                         onValueChange = { name = it },
@@ -183,6 +192,7 @@ internal fun WarpPage(profiles: BoxProfiles, warp: BoxWarp) {
                             selectedTabIndex = transportIndex,
                             onTabSelected = { if (!busy) transportIndex = it },
                         )
+                    }
                     }
                 }
             }
