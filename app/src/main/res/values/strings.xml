@@ -2,6 +2,7 @@
 <resources>
     <!-- App -->
     <string name="app_name" translatable="false">B-box-Test</string>
+    <string name="miuix_entry_label" translatable="false">B-box-Miuix</string>
 
     <!-- Common Actions -->
     <string name="stop">Stop</string>
