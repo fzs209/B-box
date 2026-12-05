@@ -36,6 +36,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Mirrors the diagnostics calls in BoxTools.invoke, which need the local running service. */
 private fun dashboardServer(serviceStatus: Status): io.nekohasekai.libbox.CommandServer {
@@ -47,7 +48,7 @@ private fun dashboardServer(serviceStatus: Status): io.nekohasekai.libbox.Comman
 private fun LocalServiceNotice(serviceStatus: Status) {
     if (serviceStatus != Status.Started) {
         Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(text = "启动本地服务后才能运行此诊断。")
             }
         }
@@ -139,9 +140,9 @@ internal fun DnsLookupPage(serviceStatus: Status) {
                     label = "域名或 IP（PTR）",
                     singleLine = true,
                     enabled = !busy,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp),
                 )
-                Text(text = "记录类型", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                Text(text = "记录类型", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 TabRow(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     tabs = recordTypes,
@@ -149,7 +150,7 @@ internal fun DnsLookupPage(serviceStatus: Status) {
                     onTabSelected = { if (!busy) recordTypeIndex = it },
                 )
                 if (serviceStatus == Status.Started) {
-                    Text(text = "DNS 服务器", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                    Text(text = "DNS 服务器", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                     BasicComponent(
                         title = "自动（DNS 路由）",
                         endActions = {
@@ -194,7 +195,7 @@ internal fun DnsLookupPage(serviceStatus: Status) {
                         }
                     },
                     enabled = serviceStatus == Status.Started && !clearing,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                 )
             }
         }
@@ -212,18 +213,18 @@ internal fun DnsLookupPage(serviceStatus: Status) {
         }
         if (message != null) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = message.orEmpty()) }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = message.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         if (error != null) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty()) }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         result?.let { json ->
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val flags =
                         buildList {
                             if (json.optBoolean("authoritative")) add("AA")
@@ -250,7 +251,7 @@ internal fun DnsLookupPage(serviceStatus: Status) {
 @Composable
 private fun DnsRecords(records: JSONArray?, title: String) {
     if (records == null || records.length() == 0) return
-    Text(text = title)
+    Text(text = title, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
     for (index in 0 until records.length()) {
         val record = records.optJSONObject(index) ?: continue
         SelectionContainer {
@@ -258,6 +259,7 @@ private fun DnsRecords(records: JSONArray?, title: String) {
         }
         Text(
             text = "${record.optString("type")} · TTL ${record.optInt("ttl")}s · ${record.optString("name")}",
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
     }
 }
@@ -331,7 +333,7 @@ internal fun EndpointProbePage(serviceStatus: Status, outboundTags: List<String>
                     label = "目标主机或 URL",
                     singleLine = true,
                     readOnly = busy,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp),
                 )
                 TextField(
                     value = port,
@@ -350,14 +352,14 @@ internal fun EndpointProbePage(serviceStatus: Status, outboundTags: List<String>
                     readOnly = busy,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 )
-                Text(text = "模式", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                Text(text = "模式", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 TabRow(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     tabs = modes.map { if (it == "auto") "自动" else it.uppercase() },
                     selectedTabIndex = modeIndex,
                     onTabSelected = { if (!busy) modeIndex = it },
                 )
-                Text(text = "出站", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                Text(text = "出站", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 val options = listOf("") + outboundTags.filter { it.isNotEmpty() }
                 options.forEach { tag ->
                     BasicComponent(
@@ -390,13 +392,13 @@ internal fun EndpointProbePage(serviceStatus: Status, outboundTags: List<String>
         }
         if (error != null) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty()) }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         report?.let { text ->
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SelectionContainer { Text(text = text) }
                     }
                 }
@@ -514,9 +516,9 @@ internal fun RouteMatchPage(serviceStatus: Status) {
                     label = "目标域名、IP 或 URL",
                     singleLine = true,
                     readOnly = busy,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp),
                 )
-                Text(text = "网络", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                Text(text = "网络", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 TabRow(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     tabs = networks.map { it.uppercase() },
@@ -570,13 +572,13 @@ internal fun RouteMatchPage(serviceStatus: Status) {
         }
         if (error != null) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty()) }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         summary?.let { text ->
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SelectionContainer { Text(text = text) }
                     }
                 }

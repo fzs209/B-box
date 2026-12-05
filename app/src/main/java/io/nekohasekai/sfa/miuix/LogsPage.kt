@@ -28,6 +28,7 @@ import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import androidx.compose.ui.Alignment
 
 private val logFilterLabels = listOf("全部", "错误", "警告", "信息", "调试", "跟踪")
 private val logFilterLevels =
@@ -55,13 +56,15 @@ internal fun LogsPage(logViewModel: LogViewModel) {
 
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(text = state.defaultLogLevel?.let { "默认等级：${it.label}" } ?: "日志")
             TextButton(text = "清空", onClick = { logViewModel.requestClearLogs() })
         }
         TabRow(
+            modifier = Modifier.padding(horizontal = 16.dp),
             tabs = logFilterLabels,
             selectedTabIndex = filterIndex,
             onTabSelected = { filterIndex = it },
@@ -75,9 +78,9 @@ internal fun LogsPage(logViewModel: LogViewModel) {
             if (filtered.isEmpty()) {
                 item {
                     Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(text = "暂无日志")
-                        Text(text = "服务运行期间的日志会显示在这里。")
+                        Text(text = "服务运行期间的日志会显示在这里。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                         }
                     }
                 }

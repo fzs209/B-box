@@ -41,6 +41,7 @@ import top.yukonga.miuix.kmp.icon.extended.ChevronForward
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.ui.Alignment
 
 @Composable
 internal fun ProfileDetailPage(
@@ -113,7 +114,7 @@ internal fun ProfileDetailPage(
         if (remote) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(text = "远程会话中，断开后才能编辑本地配置。")
                     }
                 }
@@ -121,17 +122,17 @@ internal fun ProfileDetailPage(
         }
         if (error != null) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty()) }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         if (message != null) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = message.orEmpty()) }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = message.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         if (current == null) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = "配置不存在或正在加载") }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = "配置不存在或正在加载", modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         } else {
             item {
@@ -161,7 +162,7 @@ internal fun ProfileDetailPage(
             }
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     TextField(
                         value = name,
                         onValueChange = { name = it },
@@ -181,6 +182,7 @@ internal fun ProfileDetailPage(
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             TextButton(
                                 text = if (autoUpdate) "自动更新：开" else "自动更新：关",

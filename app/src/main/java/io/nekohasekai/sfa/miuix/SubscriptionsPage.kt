@@ -108,7 +108,7 @@ internal fun SubscriptionsPage(
         if (remote) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(text = "远程会话中，断开后才能编辑本地配置。")
                     }
                 }
@@ -116,12 +116,12 @@ internal fun SubscriptionsPage(
         }
         if (error != null) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty()) }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         if (message != null) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = message.orEmpty()) }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = message.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         item {
@@ -136,7 +136,7 @@ internal fun SubscriptionsPage(
         if (!selected) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(text = "添加订阅需要先将此配置设为当前配置；已有订阅可在此更新、编辑或删除。")
                     }
                 }
@@ -144,7 +144,7 @@ internal fun SubscriptionsPage(
         }
         if (sources.isEmpty()) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = "暂无节点订阅") }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = "暂无节点订阅", modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         items(sources, key = { it.id }) { source ->
@@ -158,7 +158,7 @@ internal fun SubscriptionsPage(
                         }
                     },
                 )
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     TextButton(
                         text = "更新",
                         onClick = {

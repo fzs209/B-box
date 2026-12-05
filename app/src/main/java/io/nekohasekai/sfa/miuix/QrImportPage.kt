@@ -39,6 +39,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import java.io.IOException
 import java.util.UUID
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun QrImportPage(
@@ -174,7 +175,7 @@ internal fun QrImportPage(
         if (remote) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(text = "远程会话中，断开后才能导入本地配置。")
                     }
                 }
@@ -182,20 +183,20 @@ internal fun QrImportPage(
         }
         if (error != null) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty()) }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         if (message != null) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = message.orEmpty()) }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = message.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(text = "从图片识别二维码导入配置或订阅。多张二维码组成的配置可逐张添加图片继续扫描。")
                 if (total > 0) {
-                    Text(text = "进度：$decoded/$total")
+                    Text(text = "进度：$decoded/$total", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                 }
                 }
             }
@@ -211,7 +212,7 @@ internal fun QrImportPage(
         }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextField(
                     value = pasted,
                     onValueChange = { pasted = it },

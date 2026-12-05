@@ -62,6 +62,7 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.ChevronForward
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.window.WindowDialog
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal sealed interface ToolsDestination {
     val title: String
@@ -238,7 +239,7 @@ internal fun ToolsHomePage(
     ) {
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "网络诊断", modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+                Text(text = "网络诊断", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                 ToolRow("网络质量", "延迟、下载与上传容量") { onOpen(ToolsDestination.Quality) }
                 ToolRow("STUN 测试", "外部地址与 NAT 类型") { onOpen(ToolsDestination.Stun) }
                 ToolRow("路由匹配测试", "目标命中的路由规则") { onOpen(ToolsDestination.RouteMatch) }
@@ -248,9 +249,9 @@ internal fun ToolsHomePage(
         }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "端点", modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+                Text(text = "端点", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                 if (!running) {
-                    Text(text = "服务未运行，启动后显示端点状态。", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                    Text(text = "服务未运行，启动后显示端点状态。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 12.dp))
                 }
                 if (tailscaleState.endpoints.isNotEmpty()) {
                     ToolRow("Tailscale", tailscaleState.endpoints.joinToString { it.endpointTag }) {
@@ -281,13 +282,13 @@ internal fun ToolsHomePage(
         }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "抓包与脚本", modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+                Text(text = "抓包与脚本", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                 ToolRow("抓包与脚本", "请求记录、MITM、处理规则、断点与重放") { onOpen(ToolsDestination.Capture) }
             }
         }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "其他", modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+                Text(text = "其他", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                 ToolRow("规则集", "更新当前配置的远程规则集") { onOpen(ToolsDestination.RuleSets) }
                 ToolRow("崩溃报告", "查看与导出") { onOpen(ToolsDestination.Reports("crash")) }
                 ToolRow("内存报告", "查看与导出") { onOpen(ToolsDestination.Reports("oom")) }
@@ -338,7 +339,7 @@ internal fun NetworkQualityPage(backend: MiuixBackend, running: Boolean, outboun
                     singleLine = true,
                     readOnly = state.isRunning,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp),
                 )
                 if (running) {
                     OutboundSelector(outboundTags, outbound, enabled = !state.isRunning) { outbound = it }
@@ -355,9 +356,9 @@ internal fun NetworkQualityPage(backend: MiuixBackend, running: Boolean, outboun
                     title = "HTTP/3",
                     enabled = !state.isRunning,
                 )
-                Text(text = "时长", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                Text(text = "时长", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 TabRow(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 12.dp),
                     tabs = listOf("30 s", "60 s"),
                     selectedTabIndex = secondsIndex,
                     onTabSelected = { if (!state.isRunning) secondsIndex = it },
@@ -366,7 +367,7 @@ internal fun NetworkQualityPage(backend: MiuixBackend, running: Boolean, outboun
         }
         if (error != null) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty()) }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         item {
@@ -397,7 +398,7 @@ internal fun NetworkQualityPage(backend: MiuixBackend, running: Boolean, outboun
         if (state.phase >= 0) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(text = "延迟：${state.idleLatencyMs} ms")
                     Text(text = "下载：${String.format("%.2f", state.downloadCapacity / 1_000_000.0)} Mbps")
                     Text(text = "上传：${String.format("%.2f", state.uploadCapacity / 1_000_000.0)} Mbps")
@@ -453,7 +454,7 @@ internal fun StunPage(backend: MiuixBackend, running: Boolean, outboundTags: Lis
                     label = "STUN 服务器",
                     singleLine = true,
                     readOnly = state.isRunning,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp),
                 )
                 if (running) {
                     OutboundSelector(outboundTags, outbound, enabled = !state.isRunning) { outbound = it }
@@ -482,7 +483,7 @@ internal fun StunPage(backend: MiuixBackend, running: Boolean, outboundTags: Lis
         if (state.phase >= 0) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(text = "外部地址：${state.externalAddr}")
                     Text(text = "延迟：${state.latencyMs} ms")
                     if (state.natTypeSupported) {
@@ -498,7 +499,7 @@ internal fun StunPage(backend: MiuixBackend, running: Boolean, outboundTags: Lis
 
 @Composable
 private fun OutboundSelector(tags: List<String>, selected: String, enabled: Boolean, onSelect: (String) -> Unit) {
-    Text(text = "出站")
+    Text(text = "出站", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp))
     val options = listOf("") + tags.filter { it.isNotEmpty() }
     options.forEach { tag ->
         BasicComponent(
@@ -531,12 +532,12 @@ internal fun TailscalePage(
     ) {
         if (error != null) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty()) }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         if (state.endpoints.isEmpty()) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = "没有 Tailscale 端点") }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = "没有 Tailscale 端点", modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         items(state.endpoints, key = { it.endpointTag }) { endpoint ->
@@ -612,22 +613,22 @@ private fun TailscaleEndpointCard(
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Text(text = endpoint.endpointTag, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
-        Text(text = "状态：${endpoint.stateText}", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+        Text(text = "状态：${endpoint.stateText}", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
         if (endpoint.networkName.isNotEmpty()) {
-            Text(text = "网络：${endpoint.networkName}", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+            Text(text = "网络：${endpoint.networkName}", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
         }
         endpoint.selfPeer?.tailscaleIPs?.takeIf { it.isNotEmpty() }?.let { ips ->
-            Text(text = "地址：${ips.joinToString("、")}")
+            Text(text = "地址：${ips.joinToString("、")}", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
         }
         if (endpoint.authURL.isNotEmpty()) {
             TextButton(text = "登录", onClick = { onOpenUrl(endpoint.authURL) }, modifier = Modifier.fillMaxWidth())
         }
         if (endpoint.canShareFiles) {
-            Text(text = "Taildrop", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+            Text(text = "Taildrop", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
             ToolRow("已接收文件", "${endpoint.waitingFileCount} 个等待") { onOpenInbox() }
             ToolRow("传输", "发送进度") { onOpenTransfers() }
         }
-        Text(text = "出口节点", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+        Text(text = "出口节点", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
         val exitOptions = endpoint.userGroups.flatMap { it.peers }.filter { it.exitNodeOption }
         BasicComponent(
             title = "无",
@@ -650,7 +651,7 @@ private fun TailscaleEndpointCard(
             )
         }
         endpoint.userGroups.forEach { group ->
-            Text(text = group.displayName.ifEmpty { group.loginName })
+            Text(text = group.displayName.ifEmpty { group.loginName }, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp))
             group.peers.forEach { peer ->
                 ToolRow(peer.displayName, peer.tailscaleIPs.joinToString(" · ")) { onOpenPeer(peer.id) }
             }
@@ -687,31 +688,31 @@ internal fun TailscalePeerPage(
     ) {
         if (error != null) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty()) }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         if (peer == null) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = "节点已断开") }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = "节点已断开", modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         } else {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(text = peer.displayName)
-                    Text(text = "地址：${peer.tailscaleIPs.joinToString("、")}")
+                    Text(text = "地址：${peer.tailscaleIPs.joinToString("、")}", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                     if (peer.os.isNotEmpty()) {
-                        Text(text = "系统：${peer.os}")
+                        Text(text = "系统：${peer.os}", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                     }
-                    Text(text = "状态：${if (peer.online) "在线" else "离线"}")
-                    Text(text = "下载：${formatBytes(peer.rxBytes)}")
-                    Text(text = "上传：${formatBytes(peer.txBytes)}")
+                    Text(text = "状态：${if (peer.online) "在线" else "离线"}", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                    Text(text = "下载：${formatBytes(peer.rxBytes)}", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                    Text(text = "上传：${formatBytes(peer.txBytes)}", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                     }
                 }
             }
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = {
                             if (pingState.isRunning) {
@@ -792,7 +793,7 @@ internal fun TailscalePeerPage(
             if (peer.sshHostKeys.isNotEmpty()) {
                 item {
                     Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(text = "SSH 终端在后续阶段迁移。")
                         }
                     }
@@ -825,12 +826,12 @@ internal fun TaildropInboxPage(backend: MiuixBackend, endpointTag: String) {
     ) {
         if (error != null) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty()) }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         if (state.files.isEmpty() && state.receiving.isEmpty()) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = "没有已接收文件") }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = "没有已接收文件", modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         items(state.receiving, key = { "r-${it.senderID}-${it.name}" }) { file ->
@@ -910,12 +911,12 @@ internal fun TransfersPage() {
     ) {
         if (sessions.isEmpty()) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = "没有传输") }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = "没有传输", modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         items(sessions, key = { it.id }) { session ->
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(text = session.peerName)
                 session.files.forEach { file ->
                     Text(text = file.name)
@@ -966,12 +967,12 @@ internal fun OpenVpnPage(backend: MiuixBackend) {
     ) {
         if (error != null) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty()) }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         if (state.endpoints.isEmpty()) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = "没有 OpenVPN 端点") }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = "没有 OpenVPN 端点", modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         items(state.endpoints, key = { it.endpointTag }) { endpoint ->
@@ -1020,22 +1021,22 @@ private fun OpenVpnEndpointCard(
     onCancel: () -> Unit,
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(text = endpoint.endpointTag)
         Text(text = "状态：${endpoint.stateText}")
         if (endpoint.error.isNotEmpty()) {
             Text(text = "错误：${endpoint.error}")
         }
         endpoint.tunnelInfo?.let { info ->
-            if (info.server.isNotEmpty()) Text(text = "服务器：${info.server}")
-            if (info.ipv4.isNotEmpty()) Text(text = "IPv4：${info.ipv4.joinToString("、")}")
-            if (info.ipv6.isNotEmpty()) Text(text = "IPv6：${info.ipv6.joinToString("、")}")
-            if (info.cipher.isNotEmpty()) Text(text = "加密：${info.cipher}")
+            if (info.server.isNotEmpty()) Text(text = "服务器：${info.server}", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+            if (info.ipv4.isNotEmpty()) Text(text = "IPv4：${info.ipv4.joinToString("、")}", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+            if (info.ipv6.isNotEmpty()) Text(text = "IPv6：${info.ipv6.joinToString("、")}", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+            if (info.cipher.isNotEmpty()) Text(text = "加密：${info.cipher}", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
         }
         val challenge = endpoint.challenge
         if (challenge != null) {
-            Text(text = "认证")
-            if (challenge.message.isNotEmpty()) Text(text = challenge.message)
+            Text(text = "认证", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+            if (challenge.message.isNotEmpty()) Text(text = challenge.message, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
             if (challenge.previousError.isNotEmpty()) Text(text = challenge.previousError)
             if (challenge.kind == "open-url") {
                 TextButton(text = "打开登录页", onClick = { onOpenUrl(challenge.url) }, modifier = Modifier.fillMaxWidth())
@@ -1099,12 +1100,12 @@ internal fun OpenConnectPage(backend: MiuixBackend) {
     ) {
         if (error != null) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty()) }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         if (state.endpoints.isEmpty()) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = "没有 OpenConnect 端点") }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = "没有 OpenConnect 端点", modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         items(state.endpoints, key = { it.endpointTag }) { endpoint ->
@@ -1133,24 +1134,24 @@ private fun OpenConnectEndpointCard(
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Text(text = endpoint.endpointTag, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
-        Text(text = "状态：${endpoint.stateText}", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+        Text(text = "状态：${endpoint.stateText}", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
         if (endpoint.error.isNotEmpty()) {
-            Text(text = "错误：${endpoint.error}", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+            Text(text = "错误：${endpoint.error}", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
         }
         endpoint.tunnelInfo?.let { info ->
-            if (info.server.isNotEmpty()) Text(text = "服务器：${info.server}")
-            if (info.ipv4.isNotEmpty()) Text(text = "IPv4：${info.ipv4.joinToString("、")}")
-            if (info.ipv6.isNotEmpty()) Text(text = "IPv6：${info.ipv6.joinToString("、")}")
-            if (info.transport.isNotEmpty()) Text(text = "传输：${info.transport}")
+            if (info.server.isNotEmpty()) Text(text = "服务器：${info.server}", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+            if (info.ipv4.isNotEmpty()) Text(text = "IPv4：${info.ipv4.joinToString("、")}", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+            if (info.ipv6.isNotEmpty()) Text(text = "IPv6：${info.ipv6.joinToString("、")}", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+            if (info.transport.isNotEmpty()) Text(text = "传输：${info.transport}", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
         }
         val challenge = endpoint.authChallenge
         if (challenge != null) {
             Text(text = "认证", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 12.dp))
-            if (challenge.banner.isNotEmpty()) Text(text = challenge.banner)
-            if (challenge.message.isNotEmpty()) Text(text = challenge.message)
-            if (challenge.error.isNotEmpty()) Text(text = challenge.error)
+            if (challenge.banner.isNotEmpty()) Text(text = challenge.banner, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+            if (challenge.message.isNotEmpty()) Text(text = challenge.message, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+            if (challenge.error.isNotEmpty()) Text(text = challenge.error, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
             if (challenge.browser != null) {
-                Text(text = "此登录需要在浏览器中完成，Miuix 界面尚未接入浏览器登录，请在原界面完成。")
+                Text(text = "此登录需要在浏览器中完成，Miuix 界面尚未接入浏览器登录，请在原界面完成。", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 TextButton(text = "取消认证", onClick = onCancel, modifier = Modifier.fillMaxWidth())
             }
             val form = challenge.form
@@ -1160,7 +1161,7 @@ private fun OpenConnectEndpointCard(
                 }
                 form.fields.forEach { field ->
                     if (field.kind == "select") {
-                        Text(text = field.label.ifEmpty { field.name })
+                        Text(text = field.label.ifEmpty { field.name }, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp))
                         field.options.forEach { option ->
                             BasicComponent(
                                 title = option.label,
@@ -1185,11 +1186,11 @@ private fun OpenConnectEndpointCard(
                                 } else {
                                     VisualTransformation.None
                                 },
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                         )
                     }
                 }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     TextButton(text = "取消", onClick = onCancel, modifier = Modifier.weight(1f))
                     Button(onClick = { onSubmit(values) }, modifier = Modifier.weight(1f)) {
                         Text(text = "提交")
@@ -1226,32 +1227,32 @@ internal fun UsbipPage(backend: MiuixBackend, running: Boolean) {
     ) {
         if (error != null) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty()) }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         if (message != null) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = message.orEmpty()) }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = message.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         if (state.servers.isEmpty()) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = "没有 USB/IP 服务器") }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = "没有 USB/IP 服务器", modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         items(state.servers, key = { it.serverTag }) { server ->
             Card(modifier = Modifier.fillMaxWidth()) {
                 Text(text = server.serverTag, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                 if (server.devices.isEmpty()) {
-                    Text(text = "没有共享设备", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                    Text(text = "没有共享设备", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 }
                 server.devices.forEach { device ->
-                    Text(text = "${device.product.ifEmpty { device.busId }} · ${device.state}")
-                    Text(text = "总线：${device.busId} · ${device.vendorId}:${device.productId}")
+                    Text(text = "${device.product.ifEmpty { device.busId }} · ${device.state}", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                    Text(text = "总线：${device.busId} · ${device.vendorId}:${device.productId}", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 }
-                Text(text = "附加 USB 设备", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                Text(text = "附加 USB 设备", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 if (devices.isEmpty()) {
-                    Text(text = "没有 USB 设备", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                    Text(text = "没有 USB 设备", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 }
                 devices.forEach { (deviceName, label) ->
                     BasicComponent(
@@ -1287,7 +1288,7 @@ internal fun UsbipPage(backend: MiuixBackend, running: Boolean) {
         if (provided.isNotEmpty()) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Text(text = "本机提供的设备", modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+                    Text(text = "本机提供的设备", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                     provided.forEach { device ->
                         BasicComponent(
                             title = device.label,
@@ -1348,24 +1349,24 @@ internal fun RuleSetsPage(backend: MiuixBackend, profiles: BoxProfiles, running:
     ) {
         if (error != null) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty()) }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         if (message != null) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = message.orEmpty()) }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = message.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
                 if (profileId == -1L) {
-                    Text(text = "尚未选择配置", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                    Text(text = "尚未选择配置", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                 } else if (tags.isEmpty()) {
-                    Text(text = "当前配置没有远程规则集", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                    Text(text = "当前配置没有远程规则集", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                 } else {
-                    Text(text = "远程规则集", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                    Text(text = "远程规则集", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                     if (!running) {
-                        Text(text = "启动本地服务后才能更新规则集。")
+                        Text(text = "启动本地服务后才能更新规则集。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                     }
                     tags.forEach { tag ->
                         BasicComponent(

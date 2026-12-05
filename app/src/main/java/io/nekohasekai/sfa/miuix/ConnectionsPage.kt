@@ -35,6 +35,8 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Close
+import androidx.compose.ui.Alignment
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun ConnectionsPage(connectionsViewModel: ConnectionsViewModel) {
@@ -76,7 +78,7 @@ internal fun ConnectionsPage(connectionsViewModel: ConnectionsViewModel) {
         if (error != null) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(text = error.orEmpty())
                     }
                 }
@@ -86,6 +88,7 @@ internal fun ConnectionsPage(connectionsViewModel: ConnectionsViewModel) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(text = "活动连接：$activeCount")
                 TextButton(text = "全部关闭", onClick = { close(null) }, enabled = activeCount > 0)
@@ -94,9 +97,9 @@ internal fun ConnectionsPage(connectionsViewModel: ConnectionsViewModel) {
         if (connections.isEmpty()) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(text = if (serviceStatus == Status.Started) "暂无连接" else "服务未运行")
-                    Text(text = "服务运行期间的新连接会显示在这里。")
+                    Text(text = "服务运行期间的新连接会显示在这里。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                     }
                 }
             }

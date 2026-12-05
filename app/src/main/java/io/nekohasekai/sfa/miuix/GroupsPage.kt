@@ -32,6 +32,7 @@ import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.RadioButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun GroupsPage(groupsViewModel: GroupsViewModel) {
@@ -82,7 +83,7 @@ internal fun GroupsPage(groupsViewModel: GroupsViewModel) {
         if (error != null) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(text = error.orEmpty())
                     }
                 }
@@ -91,16 +92,16 @@ internal fun GroupsPage(groupsViewModel: GroupsViewModel) {
         if (serviceStatus != Status.Started && state.groups.isEmpty()) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(text = "服务未运行")
-                    Text(text = "启动服务后显示分组与节点。")
+                    Text(text = "启动服务后显示分组与节点。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                     }
                 }
             }
         } else if (state.isLoading && state.groups.isEmpty()) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     CircularProgressIndicator()
                     Text(text = "正在加载分组…")
                     }

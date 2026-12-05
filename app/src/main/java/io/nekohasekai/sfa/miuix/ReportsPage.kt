@@ -33,6 +33,7 @@ import top.yukonga.miuix.kmp.window.WindowDialog
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private data class ReportSummary(val id: String, val date: Long, val read: Boolean)
 
@@ -88,14 +89,14 @@ internal fun ReportsListPage(
         }
         if (error != null) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty()) }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         val loaded = reports
         if (loaded == null) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     CircularProgressIndicator()
                     Text(text = "正在加载报告…")
                     }
@@ -103,7 +104,7 @@ internal fun ReportsListPage(
             }
         } else if (loaded.isEmpty()) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = "没有报告") }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = "没有报告", modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         } else {
             items(loaded, key = { it.id }) { report ->
@@ -206,14 +207,14 @@ internal fun ReportDetailPage(
     ) {
         if (error != null) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty()) }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         val loaded = files
         if (loaded == null) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     CircularProgressIndicator()
                     Text(text = "正在加载报告文件…")
                     }
@@ -241,7 +242,7 @@ internal fun ReportDetailPage(
         }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "导出", modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+                Text(text = "导出", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                 SwitchPreference(
                     checked = includeConfig,
                     onCheckedChange = { includeConfig = it },
@@ -344,7 +345,7 @@ internal fun ReportTextPage(backend: MiuixBackend, kind: String, id: String, nam
     ) {
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when {
                     error != null -> Text(text = error.orEmpty())
                     content == null -> {

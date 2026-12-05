@@ -34,6 +34,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import java.util.UUID
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun WarpPage(profiles: BoxProfiles, warp: BoxWarp) {
@@ -124,7 +125,7 @@ internal fun WarpPage(profiles: BoxProfiles, warp: BoxWarp) {
         if (remote) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(text = "远程会话中，断开后才能注册 WARP。")
                     }
                 }
@@ -133,7 +134,7 @@ internal fun WarpPage(profiles: BoxProfiles, warp: BoxWarp) {
         if (profileId == -1L) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(text = "先选择一个配置，再注册 WARP。")
                     }
                 }
@@ -142,7 +143,7 @@ internal fun WarpPage(profiles: BoxProfiles, warp: BoxWarp) {
         if (registeringElsewhere) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(text = "WARP 注册正在进行中。")
                     }
                 }
@@ -150,12 +151,12 @@ internal fun WarpPage(profiles: BoxProfiles, warp: BoxWarp) {
         }
         if (error != null) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty()) }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         if (message != null) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) { Text(text = message.orEmpty()) }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = message.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         if (pendingId != null) {
@@ -171,7 +172,7 @@ internal fun WarpPage(profiles: BoxProfiles, warp: BoxWarp) {
         } else {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextField(
                         value = name,
                         onValueChange = { name = it },
@@ -179,14 +180,14 @@ internal fun WarpPage(profiles: BoxProfiles, warp: BoxWarp) {
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Text(text = "协议")
+                    Text(text = "协议", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                     TabRow(
                         tabs = listOf("MASQUE", "WireGuard"),
                         selectedTabIndex = protocolIndex,
                         onTabSelected = { if (!busy) protocolIndex = it },
                     )
                     if (protocolIndex == 0) {
-                        Text(text = "MASQUE 传输")
+                        Text(text = "MASQUE 传输", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                         TabRow(
                             tabs = listOf("HTTP/2", "HTTP/3"),
                             selectedTabIndex = transportIndex,

@@ -58,6 +58,7 @@ import top.yukonga.miuix.kmp.icon.extended.Settings
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
+import androidx.compose.foundation.layout.Row
 
 private data class MiuixTab(val title: String, val icon: ImageVector)
 
@@ -526,9 +527,9 @@ internal fun MiuixApp(
                                 .fillMaxWidth()
                                 .padding(16.dp),
                     ) {
-                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(text = importNotice.orEmpty())
-                        Button(onClick = onDismissImportMessage) { Text(text = "知道了") }
+                        Button(onClick = onDismissImportMessage, modifier = Modifier.fillMaxWidth()) { Text(text = "知道了") }
                         }
                     }
                 }
@@ -559,16 +560,16 @@ private fun DashboardPage(
     ) {
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                Text(text = "服务状态：${statusLabel(state.serviceStatus)}")
-                Text(text = "上行总量：${state.uplinkTotal}")
-                Text(text = "下行总量：${state.downlinkTotal}")
-                Text(text = "连接数：${state.connectionsCount}")
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                DashboardMetric("服务状态", statusLabel(state.serviceStatus))
+                DashboardMetric("上行总量", state.uplinkTotal)
+                DashboardMetric("下行总量", state.downlinkTotal)
+                DashboardMetric("连接数", state.connectionsCount.toString())
                 if (state.memory.isNotEmpty()) {
-                    Text(text = "内存：${state.memory}")
+                    DashboardMetric("内存", state.memory)
                 }
                 if (state.goroutines.isNotEmpty()) {
-                    Text(text = "协程：${state.goroutines}")
+                    DashboardMetric("协程", state.goroutines)
                 }
                 }
             }
@@ -576,8 +577,8 @@ private fun DashboardPage(
         if (state.clashModeVisible && state.clashModes.size > 1) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    Text(text = "路由模式")
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(text = "路由模式", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                     TabRow(
                         tabs = state.clashModes,
                         selectedTabIndex = state.clashModes.indexOf(state.selectedClashMode).coerceAtLeast(0),
@@ -634,7 +635,7 @@ private fun DashboardPage(
         if (shownError != null) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(text = shownError)
                     }
                 }
@@ -651,6 +652,18 @@ private fun DashboardPage(
                 Text(text = if (running) "停止" else "启动")
             }
         }
+    }
+}
+
+@Composable
+private fun DashboardMetric(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = label, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+        Text(text = value)
     }
 }
 
