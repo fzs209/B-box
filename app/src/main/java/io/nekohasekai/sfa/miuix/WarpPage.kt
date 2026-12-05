@@ -69,7 +69,7 @@ internal fun WarpPage(profiles: BoxProfiles, warp: BoxWarp) {
         refreshSnapshot()
     }
 
-    fun revision(): String {
+    suspend fun revision(): String {
         return profiles.config(profileId)["revision"] as? String
             ?: error("配置版本不可用，请重新加载")
     }
