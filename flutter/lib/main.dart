@@ -111,11 +111,8 @@ class _BoxAppState extends State<BoxApp> with WidgetsBindingObserver {
           minTextScale: .8,
           maxTextScale: 1.4,
           bannerTopInset: bannerBarClearance,
-          liquidGlass: switch (prefs['liquidGlass']) {
-            'ultra' => LiquidGlassQuality.ultra,
-            'standard' => LiquidGlassQuality.standard,
-            _ => null,
-          },
+          // Reduced-motion fork: liquid glass stays off.
+          liquidGlass: null,
           emojiFont: (family: FontFamily.twEmoji.value, pattern: emojiPattern),
           builder: (context, child) {
             final media = MediaQuery.of(context);
@@ -128,7 +125,11 @@ class _BoxAppState extends State<BoxApp> with WidgetsBindingObserver {
                     statusBarIconBrightness: Theme.of(context).brightness == Brightness.dark ? Brightness.light : Brightness.dark,
                     systemNavigationBarIconBrightness: Theme.of(context).brightness == Brightness.dark ? Brightness.light : Brightness.dark,
                   ),
-                  child: child!,
+                  // Reduced-motion fork: every animation below is disabled.
+                  child: MediaQuery(
+                    data: media.copyWith(disableAnimations: true),
+                    child: child!,
+                  ),
               ),
             );
           },

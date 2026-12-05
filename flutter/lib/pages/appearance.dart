@@ -12,7 +12,7 @@ class AppearancePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final box = context.box, prefs = context.box.preferences;
     final floating = prefs['floatingNavigation'] != false;
-    final glass = (prefs['liquidGlass'] ?? 'none') != 'none';
+    final glass = false; // Reduced-motion fork: no liquid glass.
     Widget preview({Brightness? brightness, bool? pureBlack, bool? floatingBar, bool? liquidGlass, TabAnimation? animation}) => MiniScreenThumb(
       screen: MiniScreen(
         colorScheme: appColorScheme(box, brightness ?? Theme.of(context).brightness, pureBlack: pureBlack),
@@ -51,19 +51,6 @@ class AppearancePage extends StatelessWidget {
             PreviewChoice(value: false, label: context.tr('Docked'), pictogram: preview(floatingBar: false)),
           ], onChanged: (v) => box.setPreference('floatingNavigation', v),
         ), const SizedBox(height: 16),
-        PreviewChoiceGroup<TabAnimation>(
-          info: Info(label: context.tr('Tab animation'), glyph: AppGlyphs.motion), value: tabAnimationOf(prefs),
-          choices: [for (final mode in TabAnimation.values) PreviewChoice(value: mode,
-            label: context.tr(mode == TabAnimation.slide ? 'Slide' : 'Fade'), pictogram: preview(animation: mode))],
-          onChanged: (v) => box.setPreference('tabAnimation', v.name),
-        ), const SizedBox(height: 16),
-        PreviewChoiceGroup<String>(
-          info: Info(label: context.tr('Liquid glass'), glyph: AppGlyphs.liquidGlass), value: prefs['liquidGlass'] as String? ?? 'none',
-          choices: [for (final mode in ['none', 'standard', 'ultra']) PreviewChoice(value: mode,
-            label: context.tr({'none': 'None', 'standard': 'Standard', 'ultra': 'Ultra'}[mode]!),
-            pictogram: preview(floatingBar: true, liquidGlass: mode != 'none'))],
-          onChanged: (v) => box.setPreference('liquidGlass', v),
-        ),
       ],
     ));
   }

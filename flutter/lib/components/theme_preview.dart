@@ -138,7 +138,7 @@ class _ThemeLivePreviewState extends State<ThemeLivePreview>
     }
     final tabAnimation = tabAnimationOf(context.box.preferences);
     final fade = tabAnimation == TabAnimation.fade;
-    _slide.duration = fade ? fadeTabDuration : kTabScrollDuration;
+    _slide.duration = context.motionDuration(fade ? fadeTabDuration : kTabScrollDuration);
     _slideCurve.curve = fade ? fadeTabCurve : Curves.easeOut;
     setState(() {
       _previous = _selected;

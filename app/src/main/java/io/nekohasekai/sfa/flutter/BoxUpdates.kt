@@ -104,6 +104,10 @@ internal object BoxUpdates {
     }.getOrDefault(false)
 
     suspend fun check(): Map<String, Any?> {
+        // Reduced-motion test build: upstream update checks stay off so the
+        // fork is never offered the original package's releases.
+        return snapshot()
+        @Suppress("UNREACHABLE_CODE")
         val result = checker.check()
         val candidate = result.candidate
         val version = candidate?.metadata
