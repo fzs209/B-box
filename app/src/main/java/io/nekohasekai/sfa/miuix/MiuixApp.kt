@@ -23,7 +23,10 @@ import io.nekohasekai.sfa.backend.dashboard.DashboardViewModel
 import io.nekohasekai.sfa.backend.dashboard.groups.GroupsViewModel
 import io.nekohasekai.sfa.backend.log.LogViewModel
 import io.nekohasekai.sfa.constant.Status
+import io.nekohasekai.sfa.flutter.BoxNodeSubscriptions
 import io.nekohasekai.sfa.flutter.BoxProfiles
+import io.nekohasekai.sfa.flutter.BoxQrScanner
+import io.nekohasekai.sfa.flutter.BoxWarp
 import io.nekohasekai.sfa.utils.CommandTarget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
@@ -68,6 +71,34 @@ private enum class DashboardSubPage(val title: String) {
     Logs("日志"),
 }
 
+private sealed interface ProfileSubPage {
+    val title: String
+
+    data object None : ProfileSubPage {
+        override val title = "配置"
+    }
+
+    data class Detail(val profileId: Long) : ProfileSubPage {
+        override val title = "配置详情"
+    }
+
+    data class Editor(val profileId: Long) : ProfileSubPage {
+        override val title = "编辑配置"
+    }
+
+    data class Subscriptions(val profileId: Long) : ProfileSubPage {
+        override val title = "节点订阅"
+    }
+
+    data object Warp : ProfileSubPage {
+        override val title = "WARP 注册"
+    }
+
+    data object Qr : ProfileSubPage {
+        override val title = "扫码导入"
+    }
+}
+
 @Composable
 internal fun MiuixApp(
     dashboardViewModel: DashboardViewModel,
@@ -75,6 +106,9 @@ internal fun MiuixApp(
     connectionsViewModel: ConnectionsViewModel,
     logViewModel: LogViewModel,
     profiles: BoxProfiles,
+    subscriptions: BoxNodeSubscriptions,
+    warp: BoxWarp,
+    qrScanner: BoxQrScanner,
     startError: StateFlow<String?>,
     onStart: () -> Unit,
     onStop: () -> Unit,
@@ -83,15 +117,35 @@ internal fun MiuixApp(
     MiuixTheme(controller = controller) {
         var selectedTab by remember { mutableIntStateOf(0) }
         var subPage by remember { mutableStateOf(DashboardSubPage.None) }
+        var profileSubPage by remember { mutableStateOf<ProfileSubPage>(ProfileSubPage.None) }
         val inSubPage = selectedTab == 0 && subPage != DashboardSubPage.None
+        val inProfileSubPage = selectedTab == 1 && profileSubPage != ProfileSubPage.None
+        fun profileBack() {
+            profileSubPage =
+                when (val current = profileSubPage) {
+                    is ProfileSubPage.Editor -> ProfileSubPage.Detail(current.profileId)
+                    is ProfileSubPage.Subscriptions -> ProfileSubPage.Detail(current.profileId)
+                    else -> ProfileSubPage.None
+                }
+        }
         BackHandler(enabled = inSubPage) { subPage = DashboardSubPage.None }
+        BackHandler(enabled = inProfileSubPage) { profileBack() }
         Scaffold(
             topBar = {
                 SmallTopAppBar(
-                    title = if (inSubPage) subPage.title else miuixTabs[selectedTab].title,
+                    title =
+                        when {
+                            inSubPage -> subPage.title
+                            inProfileSubPage -> profileSubPage.title
+                            else -> miuixTabs[selectedTab].title
+                        },
                     navigationIcon = {
                         if (inSubPage) {
                             IconButton(onClick = { subPage = DashboardSubPage.None }) {
+                                Icon(imageVector = MiuixIcons.Back, contentDescription = "返回")
+                            }
+                        } else if (inProfileSubPage) {
+                            IconButton(onClick = { profileBack() }) {
                                 Icon(imageVector = MiuixIcons.Back, contentDescription = "返回")
                             }
                         }
@@ -106,6 +160,7 @@ internal fun MiuixApp(
                             onClick = {
                                 selectedTab = index
                                 if (index != 0) subPage = DashboardSubPage.None
+                                if (index != 1) profileSubPage = ProfileSubPage.None
                             },
                             icon = tab.icon,
                             label = tab.title,
@@ -137,7 +192,38 @@ internal fun MiuixApp(
                             DashboardSubPage.Connections -> ConnectionsPage(connectionsViewModel)
                             DashboardSubPage.Logs -> LogsPage(logViewModel)
                         }
-                    1 -> ProfilesPage(profiles, dashboardViewModel)
+                    1 ->
+                        when (val current = profileSubPage) {
+                            ProfileSubPage.None ->
+                                ProfilesPage(
+                                    profiles = profiles,
+                                    subscriptions = subscriptions,
+                                    dashboardViewModel = dashboardViewModel,
+                                    onOpenDetail = { profileSubPage = ProfileSubPage.Detail(it) },
+                                    onOpenQr = { profileSubPage = ProfileSubPage.Qr },
+                                )
+                            is ProfileSubPage.Detail ->
+                                ProfileDetailPage(
+                                    profiles = profiles,
+                                    profileId = current.profileId,
+                                    onOpenEditor = { profileSubPage = ProfileSubPage.Editor(current.profileId) },
+                                    onOpenSubscriptions = {
+                                        profileSubPage = ProfileSubPage.Subscriptions(current.profileId)
+                                    },
+                                    onOpenWarp = { profileSubPage = ProfileSubPage.Warp },
+                                )
+                            is ProfileSubPage.Editor -> ProfileEditorPage(profiles, current.profileId)
+                            is ProfileSubPage.Subscriptions ->
+                                SubscriptionsPage(profiles, subscriptions, current.profileId)
+                            ProfileSubPage.Warp -> WarpPage(profiles, warp)
+                            ProfileSubPage.Qr ->
+                                QrImportPage(
+                                    profiles = profiles,
+                                    subscriptions = subscriptions,
+                                    qrScanner = qrScanner,
+                                    onImported = { profileSubPage = ProfileSubPage.None },
+                                )
+                        }
                     else -> PlaceholderPage(miuixTabs[selectedTab].title)
                 }
             }

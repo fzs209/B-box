@@ -23,7 +23,11 @@ import io.nekohasekai.sfa.constant.ServiceMode
 import io.nekohasekai.sfa.constant.Status
 import io.nekohasekai.sfa.database.ProfileContent
 import io.nekohasekai.sfa.database.Settings
+import io.nekohasekai.sfa.flutter.BoxNodeSubscriptions
 import io.nekohasekai.sfa.flutter.BoxProfiles
+import io.nekohasekai.sfa.flutter.BoxQrScanner
+import io.nekohasekai.sfa.flutter.BoxWarp
+import io.nekohasekai.sfa.flutter.BoxWarpProfiles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -49,6 +53,24 @@ class MiuixMainActivity :
         BoxProfiles(beforeApply = { ProfileContent.requireStableService(dashboardViewModel.serviceStatus.value) }) { recover ->
             withContext(Dispatchers.Main) { applyProfile(recover) }
         }
+
+    private val subscriptions =
+        BoxNodeSubscriptions(beforeApply = { ProfileContent.requireStableService(dashboardViewModel.serviceStatus.value) }) { recover ->
+            withContext(Dispatchers.Main) { applyProfile(recover) }
+        }
+
+    private val warpProfiles =
+        BoxWarpProfiles(beforeApply = { ProfileContent.requireStableService(dashboardViewModel.serviceStatus.value) }) { recover ->
+            withContext(Dispatchers.Main) { applyProfile(recover) }
+        }
+
+    private val warp =
+        BoxWarp(
+            prepare = { id, revision, session -> warpProfiles.prepare(id, revision, session) },
+            commit = { target, node -> warpProfiles.commit(target, node) },
+        )
+
+    private val qrScanner = BoxQrScanner(profiles::decode)
 
     private var notificationPermissionRequested = false
     private var startAfterNotificationPermission = false
@@ -81,6 +103,9 @@ class MiuixMainActivity :
                 connectionsViewModel = connectionsViewModel,
                 logViewModel = logViewModel,
                 profiles = profiles,
+                subscriptions = subscriptions,
+                warp = warp,
+                qrScanner = qrScanner,
                 startError = startError,
                 onStart = ::requestStart,
                 onStop = { BoxService.stop() },
@@ -96,6 +121,12 @@ class MiuixMainActivity :
     override fun onStop() {
         connection.disconnect()
         super.onStop()
+    }
+
+    override fun onDestroy() {
+        warp.close()
+        qrScanner.close()
+        super.onDestroy()
     }
 
     override fun onServiceStatusChanged(status: Status) {

@@ -25,14 +25,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.sfa.backend.dashboard.DashboardViewModel
 import io.nekohasekai.sfa.database.Profile
 import io.nekohasekai.sfa.database.ProfileManager
 import io.nekohasekai.sfa.database.Settings
 import io.nekohasekai.sfa.database.TypedProfile
+import io.nekohasekai.sfa.flutter.BoxNodeSubscriptions
 import io.nekohasekai.sfa.flutter.BoxProfiles
-import io.nekohasekai.sfa.utils.HTTPClient
 import io.nekohasekai.sfa.utils.RemoteControlManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -47,16 +46,22 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.ChevronForward
 import top.yukonga.miuix.kmp.icon.extended.Delete
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
-import java.net.URI
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 @Composable
-internal fun ProfilesPage(profiles: BoxProfiles, dashboardViewModel: DashboardViewModel) {
+internal fun ProfilesPage(
+    profiles: BoxProfiles,
+    subscriptions: BoxNodeSubscriptions,
+    dashboardViewModel: DashboardViewModel,
+    onOpenDetail: (Long) -> Unit,
+    onOpenQr: () -> Unit,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var profileList by remember { mutableStateOf<List<Profile>>(emptyList()) }
@@ -121,7 +126,7 @@ internal fun ProfilesPage(profiles: BoxProfiles, dashboardViewModel: DashboardVi
                             if (cursor.moveToFirst()) cursor.getString(0) else null
                         } ?: uri.lastPathSegment ?: "Imported profile"
                     val decoded = profiles.decode(bytes, name)
-                    saveDecoded(profiles, decoded, name)
+                    saveDecodedProfile(profiles, decoded, name)
                     "已导入配置"
                 }
             }
@@ -173,6 +178,13 @@ internal fun ProfilesPage(profiles: BoxProfiles, dashboardViewModel: DashboardVi
                 ) {
                     Text(text = "从 URL 导入")
                 }
+                Button(
+                    onClick = onOpenQr,
+                    enabled = !busy && !remote,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(text = "扫码导入")
+                }
             }
         }
         items(profileList, key = { it.id }) { profile ->
@@ -196,6 +208,9 @@ internal fun ProfilesPage(profiles: BoxProfiles, dashboardViewModel: DashboardVi
                     endActions = {
                         if (selected) {
                             Text(text = "使用中", color = MiuixTheme.colorScheme.primary)
+                        }
+                        IconButton(onClick = { onOpenDetail(profile.id) }, enabled = !busy) {
+                            Icon(imageVector = MiuixIcons.ChevronForward, contentDescription = "详情")
                         }
                         if (deletable) {
                             IconButton(onClick = { pendingDelete = profile }, enabled = !busy) {
@@ -247,7 +262,7 @@ internal fun ProfilesPage(profiles: BoxProfiles, dashboardViewModel: DashboardVi
             onDismiss = { showUrlImport = false },
             onConfirm = { name, url ->
                 showUrlImport = false
-                runOperation { importFromUrl(profiles, name, url); "已导入配置" }
+                runOperation { importSubscriptionUrl(profiles, subscriptions, name, url) }
             },
         )
     }
@@ -260,7 +275,7 @@ private fun UrlImportDialog(busy: Boolean, onDismiss: () -> Unit, onConfirm: (St
     WindowDialog(
         show = true,
         title = "从 URL 导入",
-        summary = "下载完整 sing-box 配置并保存为远程配置。",
+        summary = "完整 sing-box 配置保存为远程配置；节点订阅导入当前配置。",
         onDismissRequest = onDismiss,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -295,7 +310,7 @@ private fun UrlImportDialog(busy: Boolean, onDismiss: () -> Unit, onConfirm: (St
     }
 }
 
-private suspend fun saveDecoded(profiles: BoxProfiles, decoded: Map<String, Any?>, fallbackName: String) {
+internal suspend fun saveDecodedProfile(profiles: BoxProfiles, decoded: Map<String, Any?>, fallbackName: String) {
     val args =
         mapOf<String, Any?>(
             "name" to ((decoded["name"] as? String)?.ifBlank { fallbackName } ?: fallbackName),
@@ -304,34 +319,6 @@ private suspend fun saveDecoded(profiles: BoxProfiles, decoded: Map<String, Any?
             "autoUpdate" to (decoded["autoUpdate"] == true),
             "interval" to ((decoded["interval"] as? Number)?.toInt() ?: 60),
             "updatedAt" to ((decoded["updatedAt"] as? Number)?.toLong() ?: 0L),
-        )
-    profiles.savePrepared(profiles.prepareSave(args))
-}
-
-private suspend fun importFromUrl(profiles: BoxProfiles, name: String, input: String) {
-    var resolvedName = name
-    var resolvedUrl = input
-    if (input.startsWith("sing-box://")) {
-        val info = Libbox.parseRemoteProfileImportLink(input)
-        resolvedUrl = info.url
-        if (resolvedName.isBlank()) resolvedName = info.name
-    }
-    BoxProfiles.validateUrl(resolvedUrl)
-    if (resolvedName.isBlank()) {
-        resolvedName = URI(resolvedUrl).host ?: "Profile"
-    }
-    val content = HTTPClient.getString(resolvedUrl)
-    // Only complete configurations become remote profiles here; node-only
-    // subscriptions belong to the subscription import flow.
-    BoxProfiles.validate(content)
-    val args =
-        mapOf<String, Any?>(
-            "name" to resolvedName,
-            "url" to resolvedUrl,
-            "content" to content,
-            "autoUpdate" to true,
-            "interval" to 60,
-            "updatedAt" to System.currentTimeMillis(),
         )
     profiles.savePrepared(profiles.prepareSave(args))
 }
