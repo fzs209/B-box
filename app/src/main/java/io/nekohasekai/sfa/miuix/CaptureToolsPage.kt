@@ -24,9 +24,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.nekohasekai.libbox.Libbox
@@ -44,6 +46,7 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -52,7 +55,6 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.window.WindowDialog
 import java.io.File
 import java.util.UUID
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal val byteFormats = listOf("Text", "Base64", "Hex")
 
@@ -75,25 +77,27 @@ internal fun formatBytesText(format: String, bytes: ByteArray): String? = when (
 }
 
 @Composable
-internal fun MonoField(
-    label: String,
-    value: String,
-    onChange: (String) -> Unit,
-    enabled: Boolean = true,
-    minHeight: Int = 120,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(text = label, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-        Card(modifier = Modifier.fillMaxWidth().heightIn(min = minHeight.dp)) {
-            BasicTextField(
-                value = value,
-                onValueChange = onChange,
-                enabled = enabled,
-                textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp),
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp),
-            )
-        }
+internal fun MonoField(label: String, value: String, onChange: (String) -> Unit, enabled: Boolean = true, minHeight: Int = 120, inset: Boolean = false) {
+    Column(
+        modifier = if (inset) Modifier.padding(horizontal = 16.dp, vertical = 4.dp) else Modifier,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+    Text(text = label, fontWeight = FontWeight.Bold)
+    Card(modifier = Modifier.fillMaxWidth().heightIn(min = minHeight.dp, max = 320.dp)) {
+        BasicTextField(
+            value = value,
+            onValueChange = onChange,
+            enabled = enabled,
+            textStyle =
+                TextStyle(
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 13.sp,
+                    color = if (enabled) MiuixTheme.colorScheme.onSurface else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                ),
+            cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp),
+        )
+    }
     }
 }
 
@@ -203,7 +207,7 @@ internal fun ProcessingPage(backend: MiuixBackend, onOpenRule: (String, String, 
         } else {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Text(text = "HTTP 改写", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+                    Text(text = "HTTP 改写", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                     SwitchPreference(
                         checked = rewrite?.optBoolean("enabled") == true,
                         onCheckedChange = { value ->
@@ -218,8 +222,8 @@ internal fun ProcessingPage(backend: MiuixBackend, onOpenRule: (String, String, 
                 val rules = rewrite?.optJSONArray(kind)?.toJsonObjects().orEmpty()
                 item {
                     Card(modifier = Modifier.fillMaxWidth()) {
-                        Text(text = label, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
-                        if (rules.isEmpty()) Text(text = "没有规则。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                        Text(text = label, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+                        if (rules.isEmpty()) Text(text = "没有规则。", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                         rules.forEachIndexed { index, rule ->
                             BasicComponent(
                                 title = rule.optString("name").ifEmpty { "$label ${index + 1}" },
@@ -239,7 +243,7 @@ internal fun ProcessingPage(backend: MiuixBackend, onOpenRule: (String, String, 
             }
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Text(text = "脚本", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+                    Text(text = "脚本", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                     SwitchPreference(
                         checked = scripts?.optBoolean("enabled") == true,
                         onCheckedChange = { value ->
@@ -254,8 +258,8 @@ internal fun ProcessingPage(backend: MiuixBackend, onOpenRule: (String, String, 
                 val rules = scripts?.optJSONArray(kind)?.toJsonObjects().orEmpty()
                 item {
                     Card(modifier = Modifier.fillMaxWidth()) {
-                        Text(text = label, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
-                        if (rules.isEmpty()) Text(text = "没有脚本。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                        Text(text = label, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+                        if (rules.isEmpty()) Text(text = "没有脚本。", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                         rules.forEachIndexed { index, rule ->
                             BasicComponent(
                                 title = rule.optString("name").ifEmpty { "$label ${index + 1}" },
@@ -529,7 +533,7 @@ internal fun ProcessingRulePage(
     ) {
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = if (isScript) "脚本规则（$kind）" else "改写规则（$kind）", modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+                Text(text = (if (isScript) "脚本规则" else "改写规则") + "（" + ((rewriteKinds + scriptKinds).firstOrNull { it.first == kind }?.second ?: kind) + "）", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                 SwitchPreference(
                     checked = jsonMode,
                     onCheckedChange = { next ->
@@ -546,67 +550,67 @@ internal fun ProcessingRulePage(
                     enabled = !busy && rule != null,
                 )
                 if (jsonMode) {
-                    MonoField("规则 JSON", jsonText, { jsonText = it }, enabled = !busy, minHeight = 220, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                    MonoField("规则 JSON", jsonText, { jsonText = it }, enabled = !busy, minHeight = 220, inset = true)
                 } else {
-                    TextField(value = name, onValueChange = { name = it }, label = "名称", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+                    TextField(value = name, onValueChange = { name = it }, label = "名称", singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
                     SwitchPreference(checked = !disabled, onCheckedChange = { disabled = !it }, title = "启用", enabled = !busy)
                     if (!isScript || kind == "http" || kind == "stream") {
-                        TextField(value = pattern, onValueChange = { pattern = it }, label = "URL 正则", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+                        TextField(value = pattern, onValueChange = { pattern = it }, label = "URL 正则", singleLine = false, maxLines = 3, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
                     }
                     if (kind == "http" || kind == "header_rewrite" || kind == "body_rewrite") {
-                        Text(text = "阶段", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp))
-                        TabRow(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp), tabs = listOf("request", "response"), selectedTabIndex = if (phase == "response") 1 else 0, onTabSelected = { phase = listOf("request", "response")[it] })
+                        Text(text = "阶段", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp))
+                        TabRow(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), tabs = listOf("request", "response"), selectedTabIndex = if (phase == "response") 1 else 0, onTabSelected = { if (!busy) phase = listOf("request", "response")[it] })
                     }
                     if (kind == "url_rewrite") {
-                        Text(text = "动作", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp))
+                        Text(text = "动作", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp))
                         val actions = listOf("header", "302", "307", "reject", "reject-200", "reject-tinygif", "reject-dict")
-                        TabRow(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp), tabs = actions, selectedTabIndex = actions.indexOf(action).coerceAtLeast(0), onTabSelected = { action = actions[it] })
+                        TabRow(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), tabs = actions, selectedTabIndex = actions.indexOf(action).coerceAtLeast(0), onTabSelected = { if (!busy) action = actions[it] })
                     }
                     if (kind == "header_rewrite") {
-                        Text(text = "操作", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp))
+                        Text(text = "操作", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp))
                         val operations = listOf("add", "delete", "replace", "replace_regex")
-                        TabRow(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp), tabs = operations, selectedTabIndex = operations.indexOf(operation).coerceAtLeast(0), onTabSelected = { operation = operations[it] })
-                        TextField(value = header, onValueChange = { header = it }, label = "请求头名称", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
-                        TextField(value = value, onValueChange = { value = it }, label = "值", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+                        TabRow(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), tabs = operations, selectedTabIndex = operations.indexOf(operation).coerceAtLeast(0), onTabSelected = { if (!busy) operation = operations[it] })
+                        TextField(value = header, onValueChange = { header = it }, label = "请求头名称", singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+                        TextField(value = value, onValueChange = { value = it }, label = "值", singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
                     }
                     if (kind == "body_rewrite" || kind == "header_rewrite") {
-                        TextField(value = regex, onValueChange = { regex = it }, label = "正则表达式", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+                        TextField(value = regex, onValueChange = { regex = it }, label = "正则表达式", singleLine = false, maxLines = 3, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
                     }
                     if (kind in setOf("url_rewrite", "header_rewrite", "body_rewrite", "map_remote")) {
-                        TextField(value = replacement, onValueChange = { replacement = it }, label = "替换", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+                        TextField(value = replacement, onValueChange = { replacement = it }, label = "替换", singleLine = false, maxLines = 3, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
                     }
                     if (kind == "body_rewrite") {
-                        TextField(value = jq, onValueChange = { jq = it }, label = "jq 过滤器", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+                        TextField(value = jq, onValueChange = { jq = it }, label = "jq 过滤器", singleLine = false, maxLines = 3, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
                     }
                     if (kind == "map_remote") {
                         SwitchPreference(checked = preserveHost, onCheckedChange = { preserveHost = it }, title = "保留 Host 头", enabled = !busy)
                     }
                     if (kind == "map_local") {
-                        TextField(value = status, onValueChange = { status = it }, label = "状态码", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
-                        Text(text = "数据类型", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp))
+                        TextField(value = status, onValueChange = { status = it }, label = "状态码", singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+                        Text(text = "数据类型", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp))
                         val types = listOf("text", "base64", "file")
-                        TabRow(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp), tabs = types, selectedTabIndex = types.indexOf(dataType).coerceAtLeast(0), onTabSelected = { dataType = types[it] })
-                        MonoField("体或文件路径", data, { data = it }, enabled = !busy, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-                        TextField(value = resource, onValueChange = { resource = it }, label = "资源", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+                        TabRow(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), tabs = types, selectedTabIndex = types.indexOf(dataType).coerceAtLeast(0), onTabSelected = { if (!busy) dataType = types[it] })
+                        MonoField("体或文件路径", data, { data = it }, enabled = !busy, inset = true)
+                        TextField(value = resource, onValueChange = { resource = it }, label = "资源", singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
                     }
                     if (isScript) {
-                        MonoField("脚本源码", source, { source = it }, enabled = !busy, minHeight = 200, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-                        TextField(value = scriptPath, onValueChange = { scriptPath = it }, label = "脚本路径或 URL", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
-                        TextField(value = resource, onValueChange = { resource = it }, label = "资源", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
-                        TextField(value = argument, onValueChange = { argument = it }, label = "参数", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
-                        TextField(value = timeoutMs, onValueChange = { timeoutMs = it }, label = "超时（毫秒）", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
-                        TextField(value = storageNamespace, onValueChange = { storageNamespace = it }, label = "存储命名空间", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+                        MonoField("脚本源码", source, { source = it }, enabled = !busy, minHeight = 200, inset = true)
+                        TextField(value = scriptPath, onValueChange = { scriptPath = it }, label = "脚本路径或 URL", singleLine = false, maxLines = 3, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+                        TextField(value = resource, onValueChange = { resource = it }, label = "资源", singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+                        TextField(value = argument, onValueChange = { argument = it }, label = "参数", singleLine = false, maxLines = 3, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+                        TextField(value = timeoutMs, onValueChange = { timeoutMs = it }, label = "超时（毫秒）", singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+                        TextField(value = storageNamespace, onValueChange = { storageNamespace = it }, label = "存储命名空间", singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
                         if (kind == "http") SwitchPreference(checked = requiresBody, onCheckedChange = { requiresBody = it }, title = "读取体", enabled = !busy)
                         if (kind == "http" || kind == "stream") SwitchPreference(checked = binaryBody, onCheckedChange = { binaryBody = it }, title = "二进制体", enabled = !busy)
-                        if (kind == "cron") TextField(value = cron, onValueChange = { cron = it }, label = "Cron 表达式", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+                        if (kind == "cron") TextField(value = cron, onValueChange = { cron = it }, label = "Cron 表达式", singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
                         if (kind == "event") {
-                            Text(text = "事件触发", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp))
+                            Text(text = "事件触发", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp))
                             val events = listOf("network-changed", "engine-started", "profile-reloaded")
-                            TabRow(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp), tabs = events, selectedTabIndex = events.indexOf(event).coerceAtLeast(0), onTabSelected = { event = events[it] })
+                            TabRow(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), tabs = events, selectedTabIndex = events.indexOf(event).coerceAtLeast(0), onTabSelected = { if (!busy) event = events[it] })
                         }
                     }
                 }
-                Row(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { save() }, enabled = !busy && root != null, modifier = Modifier.weight(1f)) {
                         Text(text = "保存")
                     }
@@ -618,11 +622,18 @@ internal fun ProcessingRulePage(
                     Button(onClick = { runScript() }, enabled = !busy && running, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
                         Text(text = "运行脚本（调试）")
                     }
-                    Text(text = "运行使用当前正在运行的配置；保存后需让服务应用新配置，版本不一致时后端会拒绝。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
-                    if (!running) Text(text = "启动服务后才能运行脚本。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                    Text(text = "运行使用当前正在运行的配置；保存后需让服务应用新配置，版本不一致时后端会拒绝。", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                    if (!running) Text(text = "启动服务后才能运行脚本。", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 }
                 if (runOutput.isNotEmpty()) {
-                    SelectionContainer(modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 12.dp)) { Text(text = runOutput) }
+                    SelectionContainer(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                        Text(
+                            text = runOutput,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 12.sp,
+                            modifier = Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState()),
+                        )
+                    }
                 }
             }
         }
@@ -697,7 +708,7 @@ internal fun ScriptStoragePage(backend: MiuixBackend) {
     ) {
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(text = if (available()) "脚本存储只读展示，清空后脚本的持久化数据被删除。" else "先停止本地服务，再管理脚本存储。")
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { refresh() }, enabled = !busy, modifier = Modifier.weight(1f)) { Text(text = "刷新") }
@@ -708,7 +719,8 @@ internal fun ScriptStoragePage(backend: MiuixBackend) {
         }
         if (error != null) item { Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) } }
         if (message != null) item { Card(modifier = Modifier.fillMaxWidth()) { Text(text = message.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) } }
-        if (namespaces.isEmpty()) item { Card(modifier = Modifier.fillMaxWidth()) { Text(text = "没有脚本存储数据。", modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) } }
+        if (data == null) item { Card(modifier = Modifier.fillMaxWidth()) { Text(text = "正在加载脚本存储…", modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) } }
+        if (data != null && namespaces.isEmpty()) item { Card(modifier = Modifier.fillMaxWidth()) { Text(text = "没有脚本存储数据。", modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) } }
         items(namespaces, key = { it.optString("name") }) { namespace ->
             Card(modifier = Modifier.fillMaxWidth()) {
                 BasicComponent(
@@ -721,15 +733,17 @@ internal fun ScriptStoragePage(backend: MiuixBackend) {
                             enabled = !busy && available(),
                         )
                     },
-                    onClick = {},
                 )
                 val values = namespace.optJSONObject("values")
                 if (values != null) {
-                    SelectionContainer(modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 12.dp)) {
+                    SelectionContainer(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                         Text(
                             text = values.keys().asSequence().joinToString("\n") { key ->
                                 "$key = ${values.opt(key)}"
                             }.ifEmpty { "（空）" },
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 12.sp,
+                            modifier = Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState()),
                         )
                     }
                 }
@@ -870,8 +884,11 @@ internal fun BreakpointsPage(backend: MiuixBackend, onOpenPaused: (String) -> Un
                     summary = if (enabled) "匹配的消息在此等待决定" else "消息直接转发，不暂停",
                     enabled = !busy && snapshot != null,
                 )
-                Text(text = "只有正在记录的 HTTP 消息能暂停，先开始抓包。停止抓包或关闭此开关会把暂停的消息原样转发。规则保存在本机，重启后暂停自动关闭。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
-                Row(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(text = "只有正在记录的 HTTP 消息能暂停，先开始抓包。停止抓包或关闭此开关会把暂停的消息原样转发。规则保存在本机，重启后暂停自动关闭。", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     TextButton(text = "刷新", onClick = { load() }, enabled = !busy, modifier = Modifier.weight(1f))
                     TextButton(
                         text = "全部放行",
@@ -896,8 +913,9 @@ internal fun BreakpointsPage(backend: MiuixBackend, onOpenPaused: (String) -> Un
         if (message != null) item { Card(modifier = Modifier.fillMaxWidth()) { Text(text = message.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) } }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "暂停的消息", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
-                if (paused.isEmpty()) Text(text = "没有暂停的消息。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                Text(text = "暂停的消息", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+                if (snapshot == null) Text(text = "正在加载…", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 12.dp))
+                if (snapshot != null && paused.isEmpty()) Text(text = "没有暂停的消息。", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 12.dp))
                 paused.forEach { item ->
                     BasicComponent(
                         title = "${item.str("method")} ${item.str("url")}",
@@ -910,8 +928,8 @@ internal fun BreakpointsPage(backend: MiuixBackend, onOpenPaused: (String) -> Un
         }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "断点规则", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
-                if (rules.isEmpty()) Text(text = "没有断点规则。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                Text(text = "断点规则", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+                if (snapshot != null && rules.isEmpty()) Text(text = "没有断点规则。", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 rules.forEachIndexed { index, rule ->
                     BasicComponent(
                         title = rule.str("url").ifEmpty { "任意 URL" },
@@ -944,7 +962,10 @@ internal fun BreakpointsPage(backend: MiuixBackend, onOpenPaused: (String) -> Un
                     SwitchPreference(checked = ruleRequest, onCheckedChange = { ruleRequest = it }, title = "暂停请求", enabled = !busy)
                     SwitchPreference(checked = ruleResponse, onCheckedChange = { ruleResponse = it }, title = "暂停响应", enabled = !busy)
                     SwitchPreference(checked = ruleEnabled, onCheckedChange = { ruleEnabled = it }, title = "启用", enabled = !busy)
-                    Row(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         Button(
                             onClick = {
                                 runCatching { saveRule() }.onFailure { error = it.message ?: it.toString() }
@@ -1090,30 +1111,30 @@ internal fun PausedMessagePage(backend: MiuixBackend, id: String, onResolved: ()
                         )
                     }
                     if (!isResponse && respondLocally) {
-                        TextField(value = mockStatus, onValueChange = { mockStatus = it }, label = "状态码", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
-                        MonoField("响应头", mockHeaders, { mockHeaders = it }, enabled = !busy, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-                        Text(text = "内容格式", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
-                        TabRow(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp), tabs = byteFormats, selectedTabIndex = byteFormats.indexOf(mockFormat), onTabSelected = { mockFormat = byteFormats[it] })
-                        MonoField("响应体", mockBody, { mockBody = it }, enabled = !busy, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-                        Text(text = "上游服务器不会被联系，此响应会记入抓包列表。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                        TextField(value = mockStatus, onValueChange = { mockStatus = it }, label = "状态码", singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+                        MonoField("响应头", mockHeaders, { mockHeaders = it }, enabled = !busy, inset = true)
+                        Text(text = "内容格式", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                        TabRow(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), tabs = byteFormats, selectedTabIndex = byteFormats.indexOf(mockFormat), onTabSelected = { if (!busy) mockFormat = byteFormats[it] })
+                        MonoField("响应体", mockBody, { mockBody = it }, enabled = !busy, inset = true)
+                        Text(text = "上游服务器不会被联系，此响应会记入抓包列表。", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                     } else {
                         if (isResponse) {
-                            TextField(value = status, onValueChange = { status = it }, label = "状态码", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+                            TextField(value = status, onValueChange = { status = it }, label = "状态码", singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
                         } else {
-                            TextField(value = method, onValueChange = { method = it }, label = "方法", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
-                            TextField(value = url, onValueChange = { url = it }, label = "URL", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+                            TextField(value = method, onValueChange = { method = it }, label = "方法", singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+                            TextField(value = url, onValueChange = { url = it }, label = "URL", singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
                         }
-                        MonoField("头", headers, { headers = it }, enabled = !busy, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                        MonoField("头", headers, { headers = it }, enabled = !busy, inset = true)
                         if (bodyShown) {
-                            Text(text = "内容格式", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp))
-                            TabRow(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp), tabs = byteFormats, selectedTabIndex = byteFormats.indexOf(format), onTabSelected = { format = byteFormats[it] })
-                            MonoField("体", body, { body = it }, enabled = !busy, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-                            Text(text = "体以解码形式显示。Content-Length、Transfer-Encoding 与 Content-Encoding 随转发体生成，不能编辑。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                            Text(text = "内容格式", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp))
+                            TabRow(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), tabs = byteFormats, selectedTabIndex = byteFormats.indexOf(format), onTabSelected = { if (!busy) format = byteFormats[it] })
+                            MonoField("体", body, { body = it }, enabled = !busy, inset = true)
+                            Text(text = "体以解码形式显示。Content-Length、Transfer-Encoding 与 Content-Encoding 随转发体生成，不能编辑。", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                         } else {
-                            Text(text = if (bodyEditable) "此体过大，不能在此编辑，将原样转发。" else "此体以流形式原样转发，不能编辑。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                            Text(text = if (bodyEditable) "此体过大，不能在此编辑，将原样转发。" else "此体以流形式原样转发，不能编辑。", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                         }
                     }
-                    Row(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { resolve(false) }, enabled = !busy, modifier = Modifier.weight(1f)) {
                             Text(text = if (!isResponse && respondLocally) "发送响应" else "继续")
                         }
@@ -1228,12 +1249,12 @@ internal fun ComposerPage(backend: MiuixBackend, running: Boolean, templateId: S
     ) {
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(text = "经正在运行的本地服务发送一个独立请求，结果记入抓包记录。")
                 TextField(value = method, onValueChange = { method = it }, label = "方法", singleLine = true, modifier = Modifier.fillMaxWidth())
                 TextField(value = url, onValueChange = { url = it }, label = "URL", singleLine = true, modifier = Modifier.fillMaxWidth())
                 MonoField("请求头（每行 名称: 值）", headers, { headers = it }, enabled = !busy)
-                Text(text = "体格式")
+                Text(text = "体格式", fontWeight = FontWeight.Bold)
                 val formats = listOf("None", "Text", "Base64", "Hex")
                 TabRow(tabs = formats, selectedTabIndex = formats.indexOf(bodyFormat).coerceAtLeast(0), onTabSelected = { bodyFormat = formats[it] })
                 if (bodyFormat != "None") MonoField("请求体", body, { body = it }, enabled = !busy)
@@ -1382,17 +1403,20 @@ internal fun ReplayPage(backend: MiuixBackend, running: Boolean, id: String, onS
     ) {
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "经正在运行的服务重发此请求；只发送与原记录不同的部分，其余按记录重发。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+                Text(text = "经正在运行的服务重发此请求；只发送与原记录不同的部分，其余按记录重发。", modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                 TextField(value = method, onValueChange = { method = it }, label = "方法", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
                 TextField(value = url, onValueChange = { url = it }, label = "URL", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
-                MonoField("请求头", headers, { headers = it }, enabled = !busy, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                MonoField("请求头", headers, { headers = it }, enabled = !busy, inset = true)
                 SwitchPreference(checked = customBody, onCheckedChange = { customBody = it }, title = "使用自定义体", summary = "关闭时使用抓到的体", enabled = !busy)
                 if (customBody) {
-                    TabRow(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp), tabs = byteFormats, selectedTabIndex = byteFormats.indexOf(bodyFormat), onTabSelected = { bodyFormat = byteFormats[it] })
-                    MonoField("请求体", body, { body = it }, enabled = !busy, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                    TabRow(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), tabs = byteFormats, selectedTabIndex = byteFormats.indexOf(bodyFormat), onTabSelected = { if (!busy) bodyFormat = byteFormats[it] })
+                    MonoField("请求体", body, { body = it }, enabled = !busy, inset = true)
                 }
                 TextField(value = iterations, onValueChange = { iterations = it }, label = "重复次数（顺序发送）", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
-                Row(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     Button(onClick = { send() }, enabled = !busy && running, modifier = Modifier.weight(1f)) {
                         Text(text = "重放")
                     }
@@ -1410,7 +1434,7 @@ internal fun ReplayPage(backend: MiuixBackend, running: Boolean, id: String, onS
                         )
                     }
                 }
-                if (!running) Text(text = "启动服务后才能重放。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                if (!running) Text(text = "启动服务后才能重放。", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 results.forEach { Text(text = it, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp)) }
             }
         }
@@ -1489,27 +1513,27 @@ internal fun StreamInjectPage(
     ) {
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SelectionContainer { Text(text = "流 ID：$streamId") }
-                Text(text = "方向", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                Text(text = "方向", fontWeight = FontWeight.Bold)
                 TabRow(
                     tabs = listOf("客户端到服务器", "服务器到客户端"),
                     selectedTabIndex = if (currentDirection == "server") 1 else 0,
                     onTabSelected = { currentDirection = if (it == 1) "server" else "client" },
                 )
-                Text(text = "客户端到服务器发往上游；服务器到客户端发往被抓的应用。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                Text(text = "客户端到服务器发往上游；服务器到客户端发往被抓的应用。")
                 if (websocket) {
-                    Text(text = "消息类型", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                    Text(text = "消息类型", fontWeight = FontWeight.Bold)
                     TabRow(
                         tabs = listOf("文本消息", "二进制消息"),
                         selectedTabIndex = if (currentOpcode == 2) 1 else 0,
                         onTabSelected = { currentOpcode = if (it == 1) 2 else 1 },
                     )
                 }
-                Text(text = "内容格式", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                Text(text = "内容格式", fontWeight = FontWeight.Bold)
                 TabRow(tabs = byteFormats, selectedTabIndex = byteFormats.indexOf(format), onTabSelected = { format = byteFormats[it] })
                 MonoField("消息内容", content, { content = it }, enabled = !busy)
-                if (websocket) Text(text = "取消正在进行的 WebSocket 写入会关闭其流，以保持消息分帧有效。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                if (websocket) Text(text = "取消正在进行的 WebSocket 写入会关闭其流，以保持消息分帧有效。")
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { send() }, enabled = !busy && running, modifier = Modifier.weight(1f)) {
                         Text(text = "发送")
@@ -1542,6 +1566,7 @@ internal fun CollectionPage(backend: MiuixBackend, onOpenComposer: (String) -> U
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var templates by remember { mutableStateOf<List<Map<String, Any?>>>(emptyList()) }
+    var loaded by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -1561,6 +1586,7 @@ internal fun CollectionPage(backend: MiuixBackend, onOpenComposer: (String) -> U
                 error = failure.message ?: failure.toString()
             } finally {
                 busy = false
+                loaded = true
             }
         }
     }
@@ -1574,7 +1600,7 @@ internal fun CollectionPage(backend: MiuixBackend, onOpenComposer: (String) -> U
     ) {
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(text = "保存的请求模板保存在本机，清空抓包记录不会删除它们。点按模板在组包页打开。")
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { load() }, enabled = !busy, modifier = Modifier.weight(1f)) { Text(text = "刷新") }
@@ -1630,11 +1656,12 @@ internal fun CollectionPage(backend: MiuixBackend, onOpenComposer: (String) -> U
         }
         if (error != null) item { Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) } }
         if (message != null) item { Card(modifier = Modifier.fillMaxWidth()) { Text(text = message.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) } }
-        if (templates.isEmpty()) item { Card(modifier = Modifier.fillMaxWidth()) { Text(text = "没有保存的请求。", modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) } }
+        if (!loaded) item { Card(modifier = Modifier.fillMaxWidth()) { Text(text = "正在加载模板…", modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) } }
+        if (loaded && templates.isEmpty()) item { Card(modifier = Modifier.fillMaxWidth()) { Text(text = "没有保存的请求。", modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) } }
         items(templates, key = { it.str("id") }) { item ->
             Card(modifier = Modifier.fillMaxWidth()) {
                 BasicComponent(
-                    title = item.str("name").ifEmpty { "${item.str("method")} ${item.str("url")}" },
+                    title = item.str("name").ifEmpty { "未命名模板" },
                     summary = "${item.str("method")} ${item.str("url")}",
                     endActions = {
                         TextButton(text = "删除", onClick = { pendingDelete = item.str("id") }, enabled = !busy)
@@ -1754,9 +1781,9 @@ internal fun ThrottlePage(backend: MiuixBackend) {
     ) {
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "弱网模拟作用于整个进程的记录流量；参数保存在本机，重启后自动关闭。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+                Text(text = "弱网模拟作用于整个进程的记录流量；参数保存在本机，重启后自动关闭。", modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                 SwitchPreference(checked = enabled, onCheckedChange = { enabled = it }, title = "启用弱网模拟", enabled = !busy)
-                Text(text = "预设", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                Text(text = "预设", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 val presets = listOf(
                     Triple("slow_3g", "Slow 3G", Triple("50", "25", "400")),
                     Triple("fast_3g", "Fast 3G", Triple("180", "80", "150")),
@@ -1767,6 +1794,18 @@ internal fun ThrottlePage(backend: MiuixBackend) {
                     BasicComponent(
                         title = label,
                         summary = "下载 ${values.first.ifEmpty { "不限" }} · 上传 ${values.second.ifEmpty { "不限" }} · 延迟 ${values.third} ms",
+                        endActions = {
+                            RadioButton(
+                                selected = preset == id,
+                                onClick = {
+                                    preset = id
+                                    download = values.first
+                                    upload = values.second
+                                    latency = values.third
+                                },
+                                enabled = !busy,
+                            )
+                        },
                         onClick = {
                             preset = id
                             download = values.first
@@ -1778,8 +1817,11 @@ internal fun ThrottlePage(backend: MiuixBackend) {
                 TextField(value = download, onValueChange = { download = it; preset = "" }, label = "下载上限 KB/s（空为不限）", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
                 TextField(value = upload, onValueChange = { upload = it; preset = "" }, label = "上传上限 KB/s（空为不限）", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
                 TextField(value = latency, onValueChange = { latency = it; preset = "" }, label = "附加延迟 ms（空为 0）", singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
-                MonoField("主机（每行一个，空为全部）", hosts, { hosts = it }, enabled = !busy, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-                Row(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MonoField("主机（每行一个，空为全部）", hosts, { hosts = it }, enabled = !busy, inset = true)
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     Button(onClick = { save() }, enabled = !busy, modifier = Modifier.weight(1f)) { Text(text = "保存") }
                     TextButton(text = "重新加载", onClick = { load() }, enabled = !busy, modifier = Modifier.weight(1f))
                 }

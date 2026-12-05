@@ -5,7 +5,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -17,7 +21,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.nekohasekai.sfa.bg.BoxService
 import io.nekohasekai.sfa.constant.Status
@@ -36,7 +42,6 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Mirrors the diagnostics calls in BoxTools.invoke, which need the local running service. */
 private fun dashboardServer(serviceStatus: Status): io.nekohasekai.libbox.CommandServer {
@@ -48,7 +53,7 @@ private fun dashboardServer(serviceStatus: Status): io.nekohasekai.libbox.Comman
 private fun LocalServiceNotice(serviceStatus: Status) {
     if (serviceStatus != Status.Started) {
         Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text(text = "启动本地服务后才能运行此诊断。")
             }
         }
@@ -131,7 +136,9 @@ internal fun DnsLookupPage(serviceStatus: Status) {
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { LocalServiceNotice(serviceStatus) }
+        if (serviceStatus != Status.Started) {
+            item { LocalServiceNotice(serviceStatus) }
+        }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
                 TextField(
@@ -142,19 +149,21 @@ internal fun DnsLookupPage(serviceStatus: Status) {
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp),
                 )
-                Text(text = "记录类型", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
-                TabRow(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    tabs = recordTypes,
-                    selectedTabIndex = recordTypeIndex,
-                    onTabSelected = { if (!busy) recordTypeIndex = it },
-                )
+                Text(text = "记录类型", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                Box(modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                    TabRow(
+                        modifier = Modifier.width(680.dp).padding(horizontal = 16.dp, vertical = 8.dp).then(if (busy) Modifier.alpha(0.5f) else Modifier),
+                        tabs = recordTypes,
+                        selectedTabIndex = recordTypeIndex,
+                        onTabSelected = { if (!busy) recordTypeIndex = it },
+                    )
+                }
                 if (serviceStatus == Status.Started) {
-                    Text(text = "DNS 服务器", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                    Text(text = "DNS 服务器", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                     BasicComponent(
                         title = "自动（DNS 路由）",
                         endActions = {
-                            RadioButton(selected = server.isEmpty(), onClick = { if (!busy) server = "" })
+                            RadioButton(selected = server.isEmpty(), onClick = { if (!busy) server = "" }, enabled = !busy)
                         },
                         onClick = { if (!busy) server = "" },
                     )
@@ -162,7 +171,7 @@ internal fun DnsLookupPage(serviceStatus: Status) {
                         BasicComponent(
                             title = if (type.isEmpty()) tag else "$tag ($type)",
                             endActions = {
-                                RadioButton(selected = server == tag, onClick = { if (!busy) server = tag })
+                                RadioButton(selected = server == tag, onClick = { if (!busy) server = tag }, enabled = !busy)
                             },
                             onClick = { if (!busy) server = tag },
                         )
@@ -195,7 +204,7 @@ internal fun DnsLookupPage(serviceStatus: Status) {
                         }
                     },
                     enabled = serviceStatus == Status.Started && !clearing,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
@@ -224,7 +233,7 @@ internal fun DnsLookupPage(serviceStatus: Status) {
         result?.let { json ->
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     val flags =
                         buildList {
                             if (json.optBoolean("authoritative")) add("AA")
@@ -251,15 +260,15 @@ internal fun DnsLookupPage(serviceStatus: Status) {
 @Composable
 private fun DnsRecords(records: JSONArray?, title: String) {
     if (records == null || records.length() == 0) return
-    Text(text = title, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+    Text(text = title, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
     for (index in 0 until records.length()) {
         val record = records.optJSONObject(index) ?: continue
         SelectionContainer {
-            Text(text = record.optString("value").ifEmpty { "—" })
+            Text(text = record.optString("value").ifEmpty { "—" }, modifier = Modifier.padding(top = 4.dp))
         }
         Text(
             text = "${record.optString("type")} · TTL ${record.optInt("ttl")}s · ${record.optString("name")}",
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            modifier = Modifier.padding(bottom = 4.dp),
         )
     }
 }
@@ -324,14 +333,17 @@ internal fun EndpointProbePage(serviceStatus: Status, outboundTags: List<String>
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { LocalServiceNotice(serviceStatus) }
+        if (serviceStatus != Status.Started) {
+            item { LocalServiceNotice(serviceStatus) }
+        }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
                 TextField(
                     value = target,
                     onValueChange = { target = it },
                     label = "目标主机或 URL",
-                    singleLine = true,
+                    singleLine = false,
+                    maxLines = 3,
                     readOnly = busy,
                     modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp),
                 )
@@ -352,20 +364,20 @@ internal fun EndpointProbePage(serviceStatus: Status, outboundTags: List<String>
                     readOnly = busy,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 )
-                Text(text = "模式", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                Text(text = "模式", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 TabRow(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).then(if (busy) Modifier.alpha(0.5f) else Modifier),
                     tabs = modes.map { if (it == "auto") "自动" else it.uppercase() },
                     selectedTabIndex = modeIndex,
                     onTabSelected = { if (!busy) modeIndex = it },
                 )
-                Text(text = "出站", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                Text(text = "出站", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 val options = listOf("") + outboundTags.filter { it.isNotEmpty() }
                 options.forEach { tag ->
                     BasicComponent(
                         title = if (tag.isEmpty()) "默认" else tag,
                         endActions = {
-                            RadioButton(selected = outbound == tag, onClick = { if (!busy) outbound = tag })
+                            RadioButton(selected = outbound == tag, onClick = { if (!busy) outbound = tag }, enabled = !busy)
                         },
                         onClick = { if (!busy) outbound = tag },
                     )
@@ -398,7 +410,7 @@ internal fun EndpointProbePage(serviceStatus: Status, outboundTags: List<String>
         report?.let { text ->
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     SelectionContainer { Text(text = text) }
                     }
                 }
@@ -507,20 +519,23 @@ internal fun RouteMatchPage(serviceStatus: Status) {
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { LocalServiceNotice(serviceStatus) }
+        if (serviceStatus != Status.Started) {
+            item { LocalServiceNotice(serviceStatus) }
+        }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
                 TextField(
                     value = target,
                     onValueChange = { target = it },
                     label = "目标域名、IP 或 URL",
-                    singleLine = true,
+                    singleLine = false,
+                    maxLines = 3,
                     readOnly = busy,
                     modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp),
                 )
-                Text(text = "网络", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                Text(text = "网络", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 TabRow(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).then(if (busy) Modifier.alpha(0.5f) else Modifier),
                     tabs = networks.map { it.uppercase() },
                     selectedTabIndex = networkIndex,
                     onTabSelected = { if (!busy) networkIndex = it },
@@ -578,7 +593,7 @@ internal fun RouteMatchPage(serviceStatus: Status) {
         summary?.let { text ->
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     SelectionContainer { Text(text = text) }
                     }
                 }

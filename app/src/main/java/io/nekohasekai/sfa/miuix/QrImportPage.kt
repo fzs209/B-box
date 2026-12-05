@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
@@ -19,6 +20,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.android.gms.tasks.Tasks
@@ -39,7 +41,6 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import java.io.IOException
 import java.util.UUID
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun QrImportPage(
@@ -196,9 +197,14 @@ internal fun QrImportPage(
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(text = "从图片识别二维码导入配置或订阅。多张二维码组成的配置可逐张添加图片继续扫描。")
                 if (total > 0) {
-                    Text(text = "进度：$decoded/$total", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                    Text(text = "进度：$decoded/$total")
                 }
                 }
+            }
+        }
+        if (busy) {
+            item {
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = "正在处理…", modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
         item {
@@ -217,7 +223,8 @@ internal fun QrImportPage(
                     value = pasted,
                     onValueChange = { pasted = it },
                     label = "粘贴二维码文本或链接",
-                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = false,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 240.dp),
                 )
                 Button(
                     onClick = { runScan(listOf(pasted.trim())) },

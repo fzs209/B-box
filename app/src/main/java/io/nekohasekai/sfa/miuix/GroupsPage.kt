@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -15,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,7 +35,6 @@ import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.RadioButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun GroupsPage(groupsViewModel: GroupsViewModel) {
@@ -83,7 +85,7 @@ internal fun GroupsPage(groupsViewModel: GroupsViewModel) {
         if (error != null) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(text = error.orEmpty())
                     }
                 }
@@ -92,18 +94,31 @@ internal fun GroupsPage(groupsViewModel: GroupsViewModel) {
         if (serviceStatus != Status.Started && state.groups.isEmpty()) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(text = "服务未运行")
-                    Text(text = "启动服务后显示分组与节点。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                    Text(text = "启动服务后显示分组与节点。")
                     }
                 }
             }
         } else if (state.isLoading && state.groups.isEmpty()) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                     CircularProgressIndicator()
                     Text(text = "正在加载分组…")
+                    }
+                }
+            }
+        }
+        if (serviceStatus == Status.Started && !state.isLoading && state.groups.isEmpty()) {
+            item {
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Text(text = "暂无分组")
+                    Text(text = "当前配置没有可显示的分组与节点。")
                     }
                 }
             }
@@ -119,10 +134,12 @@ internal fun GroupsPage(groupsViewModel: GroupsViewModel) {
                             "${group.displayType} · 自动选择：${group.selected}"
                         },
                     endActions = {
-                        if (group.tag in testing) {
-                            CircularProgressIndicator(modifier = Modifier.size(20.dp), size = 20.dp)
-                        } else {
-                            TextButton(text = "测速", onClick = { test(group.tag) })
+                        Box(modifier = Modifier.width(56.dp), contentAlignment = Alignment.Center) {
+                            if (group.tag in testing) {
+                                CircularProgressIndicator(modifier = Modifier.size(20.dp), size = 20.dp)
+                            } else {
+                                TextButton(text = "测速", onClick = { test(group.tag) })
+                            }
                         }
                     },
                 )
@@ -138,14 +155,16 @@ internal fun GroupsPage(groupsViewModel: GroupsViewModel) {
                         },
                         endActions = {
                             Text(text = if (item.urlTestDelay > 0) "${item.urlTestDelay} ms" else "—")
-                            if (item.tag in testing || group.tag in testing) {
-                                CircularProgressIndicator(modifier = Modifier.size(20.dp), size = 20.dp)
-                            } else {
-                                TextButton(text = "测速", onClick = { test(item.tag) })
+                            Box(modifier = Modifier.width(56.dp), contentAlignment = Alignment.Center) {
+                                if (item.tag in testing || group.tag in testing) {
+                                    CircularProgressIndicator(modifier = Modifier.size(20.dp), size = 20.dp)
+                                } else {
+                                    TextButton(text = "测速", onClick = { test(item.tag) })
+                                }
                             }
                         },
                         onClick = if (group.selectable) ({ select(group, item) }) else null,
-                        enabled = selecting == null,
+                        enabled = selecting == null && group.selectable,
                     )
                 }
             }

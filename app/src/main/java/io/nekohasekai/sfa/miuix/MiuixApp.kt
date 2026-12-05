@@ -6,8 +6,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -21,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.nekohasekai.sfa.backend.connections.ConnectionsViewModel
@@ -58,7 +62,6 @@ import top.yukonga.miuix.kmp.icon.extended.Settings
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
-import androidx.compose.foundation.layout.Row
 
 private data class MiuixTab(val title: String, val icon: ImageVector)
 
@@ -527,9 +530,15 @@ internal fun MiuixApp(
                                 .fillMaxWidth()
                                 .padding(16.dp),
                     ) {
-                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(text = importNotice.orEmpty())
-                        Button(onClick = onDismissImportMessage, modifier = Modifier.fillMaxWidth()) { Text(text = "知道了") }
+                        Column(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                        Text(
+                            text = importNotice.orEmpty(),
+                            modifier = Modifier.heightIn(max = 160.dp).verticalScroll(rememberScrollState()),
+                        )
+                        Button(onClick = onDismissImportMessage) { Text(text = "知道了") }
                         }
                     }
                 }
@@ -560,16 +569,19 @@ private fun DashboardPage(
     ) {
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                DashboardMetric("服务状态", statusLabel(state.serviceStatus))
-                DashboardMetric("上行总量", state.uplinkTotal)
-                DashboardMetric("下行总量", state.downlinkTotal)
-                DashboardMetric("连接数", state.connectionsCount.toString())
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                Text(text = "服务状态：${statusLabel(state.serviceStatus)}", fontWeight = FontWeight.Bold)
+                Text(text = "上行总量：${state.uplinkTotal}")
+                Text(text = "下行总量：${state.downlinkTotal}")
+                Text(text = "连接数：${state.connectionsCount}")
                 if (state.memory.isNotEmpty()) {
-                    DashboardMetric("内存", state.memory)
+                    Text(text = "内存：${state.memory}")
                 }
                 if (state.goroutines.isNotEmpty()) {
-                    DashboardMetric("协程", state.goroutines)
+                    Text(text = "协程：${state.goroutines}")
                 }
                 }
             }
@@ -577,8 +589,11 @@ private fun DashboardPage(
         if (state.clashModeVisible && state.clashModes.size > 1) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(text = "路由模式", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                    Column(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                    Text(text = "路由模式", fontWeight = FontWeight.Bold)
                     TabRow(
                         tabs = state.clashModes,
                         selectedTabIndex = state.clashModes.indexOf(state.selectedClashMode).coerceAtLeast(0),
@@ -635,7 +650,7 @@ private fun DashboardPage(
         if (shownError != null) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(text = shownError)
                     }
                 }
@@ -649,21 +664,9 @@ private fun DashboardPage(
                 enabled = !changing,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(text = if (running) "停止" else "启动")
+                Text(text = when (state.serviceStatus) { Status.Starting -> "启动中"; Status.Stopping -> "停止中"; Status.Started -> "停止"; Status.Stopped -> "启动" })
             }
         }
-    }
-}
-
-@Composable
-private fun DashboardMetric(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(text = label, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-        Text(text = value)
     }
 }
 

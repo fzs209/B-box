@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -18,7 +20,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
@@ -33,7 +38,6 @@ import top.yukonga.miuix.kmp.window.WindowDialog
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private data class ReportSummary(val id: String, val date: Long, val read: Boolean)
 
@@ -111,7 +115,7 @@ internal fun ReportsListPage(
                 Card(modifier = Modifier.fillMaxWidth()) {
                     BasicComponent(
                         title = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(report.date)),
-                        summary = report.id,
+                        summary = if (report.read) "已读" else "未读",
                         endActions = {
                             Icon(imageVector = MiuixIcons.ChevronForward, contentDescription = null)
                         },
@@ -210,6 +214,13 @@ internal fun ReportDetailPage(
                 Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(text = "报告 $id")
+                }
+            }
+        }
         val loaded = files
         if (loaded == null) {
             item {
@@ -220,6 +231,10 @@ internal fun ReportDetailPage(
                     }
                 }
             }
+        } else if (loaded.isEmpty()) {
+            item {
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = "没有报告文件", modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
+            }
         } else {
             items(loaded, key = { it.name }) { file ->
                 Card(modifier = Modifier.fillMaxWidth()) {
@@ -228,6 +243,9 @@ internal fun ReportDetailPage(
                         summary = formatBytes(file.size),
                         endActions = {
                             TextButton(text = "导出", onClick = { save(file.name) }, enabled = !busy)
+                            if (file.kind != "PROFILE") {
+                                Icon(imageVector = MiuixIcons.ChevronForward, contentDescription = null)
+                            }
                         },
                         onClick = {
                             if (file.kind == "PROFILE") {
@@ -242,7 +260,7 @@ internal fun ReportDetailPage(
         }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "导出", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+                Text(text = "导出", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                 SwitchPreference(
                     checked = includeConfig,
                     onCheckedChange = { includeConfig = it },
@@ -287,7 +305,7 @@ internal fun ReportDetailPage(
                     text = "删除报告",
                     onClick = { confirmDelete = true },
                     enabled = !busy,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp),
                 )
             }
         }
@@ -296,7 +314,7 @@ internal fun ReportDetailPage(
     WindowDialog(
         show = confirmDelete,
         title = "删除",
-        summary = id,
+        summary = "删除此报告？",
         onDismissRequest = { confirmDelete = false },
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -352,7 +370,14 @@ internal fun ReportTextPage(backend: MiuixBackend, kind: String, id: String, nam
                         CircularProgressIndicator()
                         Text(text = "正在加载…")
                     }
-                    else -> SelectionContainer { Text(text = content.orEmpty()) }
+                    else -> SelectionContainer {
+                        Text(
+                            text = content.orEmpty(),
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 12.sp,
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        )
+                    }
                 }
                 }
             }

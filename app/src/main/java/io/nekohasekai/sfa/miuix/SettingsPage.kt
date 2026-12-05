@@ -10,7 +10,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
@@ -21,10 +24,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.sfa.constant.Status
@@ -51,7 +57,6 @@ import top.yukonga.miuix.kmp.icon.extended.ChevronForward
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.window.WindowDialog
 import androidx.compose.ui.state.ToggleableState
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal sealed interface SettingsDestination {
     val title: String
@@ -101,12 +106,14 @@ internal fun SettingsHomePage(onOpen: (SettingsDestination) -> Unit) {
 }
 
 @Composable
-private fun SettingsRow(title: String, summary: String, onClick: () -> Unit) {
+private fun SettingsRow(title: String, summary: String, showArrow: Boolean = true, onClick: () -> Unit) {
     BasicComponent(
         title = title,
         summary = summary,
         endActions = {
-            Icon(imageVector = MiuixIcons.ChevronForward, contentDescription = null)
+            if (showArrow) {
+                Icon(imageVector = MiuixIcons.ChevronForward, contentDescription = null)
+            }
         },
         onClick = onClick,
     )
@@ -122,7 +129,7 @@ internal fun AppearancePage(themeName: String, onThemeChange: (String) -> Unit) 
     ) {
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "主题", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+                Text(text = "主题", modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                 options.forEach { (value, label) ->
                     BasicComponent(
                         title = label,
@@ -132,7 +139,7 @@ internal fun AppearancePage(themeName: String, onThemeChange: (String) -> Unit) 
                         onClick = { onThemeChange(value) },
                     )
                 }
-                Text(text = "主题选择与原界面共用同一偏好存储。强调色等其他外观选项尚未迁移。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 12.dp))
+                Text(text = "主题选择与原界面共用同一偏好存储。强调色等其他外观选项尚未迁移。", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 12.dp))
             }
         }
     }
@@ -224,8 +231,8 @@ internal fun ServiceSettingsPage(backend: MiuixBackend, serviceStatus: Status) {
                     title = "电池优化",
                     summary = if (batteryExempt) "已授权" else "未授权",
                     endActions = {
-                        TextButton(
-                            text = if (batteryExempt) "已授权" else "点按授权",
+                        if (!batteryExempt) TextButton(
+                            text = "点按授权",
                             onClick = {
                                 runCatching {
                                     context.startActivity(
@@ -341,7 +348,7 @@ internal fun CoreSettingsPage(backend: MiuixBackend, serviceStatus: Status) {
                         }
                     },
                     enabled = !busy,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
@@ -511,16 +518,19 @@ internal fun AccessPage(backend: MiuixBackend) {
                     title = "托管应用列表",
                     enabled = !busy,
                 )
-                Text(text = "模式", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                Text(text = "模式", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 TabRow(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).then(if (busy || managed) Modifier.alpha(0.5f) else Modifier),
                     tabs = listOf("绕过所选应用", "代理所选应用"),
                     selectedTabIndex = if (mode == 2) 1 else 0,
                     onTabSelected = { if (!busy && !managed) mode = if (it == 1) 2 else 1 },
                 )
-                Text(text = "已选 ${effectiveSelected.size} 个应用", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                Text(text = "已选 ${effectiveSelected.size} 个应用", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 if (dirty) {
-                    Row(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
                         TextButton(text = "放弃修改", onClick = { loadDraft() }, enabled = !busy, modifier = Modifier.weight(1f))
                         Button(onClick = { save() }, enabled = !busy, modifier = Modifier.weight(1f)) {
                             Text(text = "保存")
@@ -558,7 +568,7 @@ internal fun AccessPage(backend: MiuixBackend) {
                     onValueChange = { query = it },
                     label = "搜索应用",
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 )
                 SwitchPreference(
                     checked = showSystem,
@@ -575,7 +585,7 @@ internal fun AccessPage(backend: MiuixBackend) {
                     onCheckedChange = { selectedOnly = it },
                     title = "仅显示已选",
                 )
-                Text(text = "应用查询方式", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                Text(text = "应用查询方式", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                 TabRow(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     tabs = listOf("Shizuku", "Root"),
@@ -605,14 +615,18 @@ internal fun AccessPage(backend: MiuixBackend) {
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                TextButton(text = "刷新应用列表", onClick = { loadApps(refresh = true) }, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
+                TextButton(text = "刷新应用列表", onClick = { loadApps(refresh = true) }, modifier = Modifier.fillMaxWidth())
             }
         }
         val loaded = apps
         if (loaded == null) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                     CircularProgressIndicator()
                     Text(text = "正在加载应用…")
                     }
@@ -623,9 +637,11 @@ internal fun AccessPage(backend: MiuixBackend) {
                 Card(modifier = Modifier.fillMaxWidth()) { Text(text = "没有结果", modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         } else {
-            items(visibleApps, key = { it.packageName }) { app ->
-                val checked = app.packageName in effectiveSelected
+            item {
                 Card(modifier = Modifier.fillMaxWidth()) {
+                    Column {
+                    visibleApps.forEach { app ->
+                    val checked = app.packageName in effectiveSelected
                     BasicComponent(
                         title = app.name,
                         summary = app.packageName,
@@ -645,7 +661,10 @@ internal fun AccessPage(backend: MiuixBackend) {
                                 selected = if (checked) selected - app.packageName else selected + app.packageName
                             }
                         },
+                        enabled = enabled && !managed && !busy,
                     )
+                    }
+                    }
                 }
             }
         }
@@ -784,7 +803,7 @@ internal fun BackupPage(backend: MiuixBackend, onPreferencesRestored: () -> Unit
         }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "远程", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+                Text(text = "远程", modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                 val current = account
                 if (!accountLoaded) {
                     Text(text = "正在加载账户…", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 12.dp))
@@ -804,13 +823,21 @@ internal fun BackupPage(backend: MiuixBackend, onPreferencesRestored: () -> Unit
                             when {
                                 checking -> "正在检查连接"
                                 connected == true -> "已连接"
-                                connected == false -> "连接失败${connectionError?.let { "：$it" } ?: ""}"
+                                connected == false -> "连接失败"
                                 else -> "连接状态未知"
                             },
                         endActions = {
                             TextButton(text = "编辑", onClick = { showAccountForm = true }, enabled = !busy)
                         },
                     )
+                    if (connected == false && !connectionError.isNullOrEmpty()) {
+                        SelectionContainer {
+                            Text(
+                                text = connectionError.orEmpty(),
+                                modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp),
+                            )
+                        }
+                    }
                     var fileName by remember(current) { mutableStateOf(current["fileName"] as? String ?: "B-box-backup.json") }
                     TextField(
                         value = fileName,
@@ -835,22 +862,25 @@ internal fun BackupPage(backend: MiuixBackend, onPreferencesRestored: () -> Unit
                         enabled = !busy,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    SettingsRow("备份到 WebDAV", "上传当前备份") { backupRemote() }
-                    SettingsRow("从 WebDAV 恢复", "下载并恢复备份") { scopeForRemote = true }
+                    SettingsRow("备份到 WebDAV", "上传当前备份", showArrow = false) { backupRemote() }
+                    SettingsRow("从 WebDAV 恢复", "下载并恢复备份", showArrow = false) { scopeForRemote = true }
                 }
             }
         }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "本地", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
-                SettingsRow("备份到文件", "导出 B-box-backup.json") { backupLocal() }
-                SettingsRow("从文件恢复", "选择备份文件恢复") { scopeForRemote = false }
+                Text(text = "本地", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+                SettingsRow("备份到文件", "导出 B-box-backup.json", showArrow = false) { backupLocal() }
+                SettingsRow("从文件恢复", "选择备份文件恢复", showArrow = false) { scopeForRemote = false }
             }
         }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = "恢复策略", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                Text(text = "恢复策略", fontWeight = FontWeight.Bold)
                 TabRow(
                     tabs = listOf("兼容", "覆盖"),
                     selectedTabIndex = if (strategy == "Override") 1 else 0,
@@ -986,6 +1016,10 @@ private fun WebDavFormDialog(
         summary = "输入 WebDAV 目录地址，备份存放在其 B-box 文件夹中。",
         onDismissRequest = onDismiss,
     ) {
+        Column(
+            modifier = Modifier.verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
         TextField(
             value = uri,
             onValueChange = { uri = it },
@@ -1029,6 +1063,7 @@ private fun WebDavFormDialog(
         }
         if (initial != null) {
             TextButton(text = "删除账户", onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth())
+        }
         }
     }
 

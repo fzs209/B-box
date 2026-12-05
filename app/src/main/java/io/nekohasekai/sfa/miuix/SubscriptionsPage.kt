@@ -17,8 +17,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.nekohasekai.libbox.Libbox
@@ -39,6 +41,7 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Delete
 import top.yukonga.miuix.kmp.window.WindowDialog
@@ -55,6 +58,7 @@ internal fun SubscriptionsPage(
 ) {
     val scope = rememberCoroutineScope()
     var sources by remember { mutableStateOf<List<ProfileNodeSubscription>>(emptyList()) }
+    var loaded by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -78,6 +82,8 @@ internal fun SubscriptionsPage(
                 selected = loaded.second
             } catch (failure: Exception) {
                 error = failure.message ?: failure.toString()
+            } finally {
+                loaded = true
             }
         }
     }
@@ -124,6 +130,15 @@ internal fun SubscriptionsPage(
                 Card(modifier = Modifier.fillMaxWidth()) { Text(text = message.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
+        if (loaded && !selected) {
+            item {
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(text = "添加订阅需要先将此配置设为当前配置；已有订阅可在此更新、编辑或删除。")
+                    }
+                }
+            }
+        }
         item {
             Button(
                 onClick = { adding = true },
@@ -133,16 +148,11 @@ internal fun SubscriptionsPage(
                 Text(text = "添加节点订阅")
             }
         }
-        if (!selected) {
+        if (!loaded) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(text = "添加订阅需要先将此配置设为当前配置；已有订阅可在此更新、编辑或删除。")
-                    }
-                }
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = "正在加载订阅…", modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
-        }
-        if (sources.isEmpty()) {
+        } else if (sources.isEmpty()) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) { Text(text = "暂无节点订阅", modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
@@ -158,7 +168,10 @@ internal fun SubscriptionsPage(
                         }
                     },
                 )
-                Row(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
                     TextButton(
                         text = "更新",
                         onClick = {
@@ -291,16 +304,21 @@ private fun SubscriptionFormDialog(
                 value = url,
                 onValueChange = { url = it },
                 label = "订阅 URL",
-                singleLine = true,
+                singleLine = false,
+                maxLines = 3,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 modifier = Modifier.fillMaxWidth(),
             )
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                TextButton(
-                    text = if (autoUpdate) "自动更新：开" else "自动更新：关",
-                    onClick = { autoUpdate = !autoUpdate },
-                    modifier = Modifier.weight(1f),
-                )
+            SwitchPreference(
+                checked = autoUpdate,
+                onCheckedChange = { autoUpdate = it },
+                title = "自动更新",
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 TextField(
                     value = interval,
                     onValueChange = { interval = it.filter(Char::isDigit) },
@@ -330,12 +348,14 @@ private fun subscriptionSummary(source: ProfileNodeSubscription): String {
         } else {
             "未知"
         }
+    val host = runCatching { java.net.URI(source.url).host }.getOrNull().orEmpty()
     val parts =
         mutableListOf(
             "${source.tags.size} 个节点",
             "更新于 $updated",
             if (source.autoUpdate) "自动更新 ${source.interval} 分钟" else "手动更新",
         )
+    if (host.isNotEmpty()) parts.add(host)
     if (source.skipped > 0) parts.add("跳过 ${source.skipped} 个")
     return parts.joinToString(" · ")
 }

@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
@@ -18,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -32,6 +36,7 @@ import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.TextButton
 
 @Composable
@@ -128,26 +133,30 @@ internal fun ProfileEditorPage(profiles: BoxProfiles, profileId: Long) {
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(PaddingValues(16.dp)),
+        modifier = Modifier.fillMaxSize().imePadding().padding(PaddingValues(16.dp)),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (remote) {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Text(text = "远程会话中，断开后才能编辑本地配置。")
                 }
             }
         }
         if (error != null) {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = error.orEmpty())
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Text(
+                    text = error.orEmpty(),
+                    color = MiuixTheme.colorScheme.error,
+                    modifier = Modifier.heightIn(max = 160.dp).verticalScroll(rememberScrollState()),
+                )
                 }
             }
         }
         if (message != null) {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Text(text = message.orEmpty())
                 }
             }
@@ -158,16 +167,33 @@ internal fun ProfileEditorPage(profiles: BoxProfiles, profileId: Long) {
             TextButton(text = "格式化", onClick = { format() }, enabled = !busy && original != null, modifier = Modifier.weight(1f))
         }
         Card(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            val editorEnabled = !busy && !remote && original != null
             BasicTextField(
                 value = text,
                 onValueChange = { text = it },
-                enabled = !busy && !remote && original != null,
-                textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp),
+                enabled = editorEnabled,
+                textStyle =
+                    TextStyle(
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 12.sp,
+                        color = if (editorEnabled) MiuixTheme.colorScheme.onSurface else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    ),
+                cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
                 modifier =
                     Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
+                        .horizontalScroll(rememberScrollState())
                         .padding(12.dp),
+                decorationBox = { inner ->
+                    if (text.isEmpty()) {
+                        Text(
+                            text = if (original == null) "正在加载…" else "配置内容为空",
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                    }
+                    inner()
+                },
             )
         }
         Button(

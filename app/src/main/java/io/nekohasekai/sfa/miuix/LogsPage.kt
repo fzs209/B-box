@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -28,7 +29,6 @@ import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import androidx.compose.ui.Alignment
 
 private val logFilterLabels = listOf("全部", "错误", "警告", "信息", "调试", "跟踪")
 private val logFilterLevels =
@@ -60,11 +60,10 @@ internal fun LogsPage(logViewModel: LogViewModel) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(text = state.defaultLogLevel?.let { "默认等级：${it.label}" } ?: "日志")
-            TextButton(text = "清空", onClick = { logViewModel.requestClearLogs() })
+            Text(text = state.defaultLogLevel?.let { "默认等级：${it.label}" } ?: "共 ${filtered.size} 条")
+            TextButton(text = "清空", onClick = { logViewModel.requestClearLogs() }, enabled = filtered.isNotEmpty())
         }
         TabRow(
-            modifier = Modifier.padding(horizontal = 16.dp),
             tabs = logFilterLabels,
             selectedTabIndex = filterIndex,
             onTabSelected = { filterIndex = it },
@@ -78,9 +77,9 @@ internal fun LogsPage(logViewModel: LogViewModel) {
             if (filtered.isEmpty()) {
                 item {
                     Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                         Text(text = "暂无日志")
-                        Text(text = "服务运行期间的日志会显示在这里。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                        Text(text = "服务运行期间的日志会显示在这里。")
                         }
                     }
                 }

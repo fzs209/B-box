@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -16,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,8 +38,6 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Close
-import androidx.compose.ui.Alignment
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun ConnectionsPage(connectionsViewModel: ConnectionsViewModel) {
@@ -78,7 +79,7 @@ internal fun ConnectionsPage(connectionsViewModel: ConnectionsViewModel) {
         if (error != null) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(text = error.orEmpty())
                     }
                 }
@@ -97,9 +98,9 @@ internal fun ConnectionsPage(connectionsViewModel: ConnectionsViewModel) {
         if (connections.isEmpty()) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(text = if (serviceStatus == Status.Started) "暂无连接" else "服务未运行")
-                    Text(text = "服务运行期间的新连接会显示在这里。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                    Text(text = "服务运行期间的新连接会显示在这里。")
                     }
                 }
             }
@@ -118,6 +119,8 @@ internal fun ConnectionsPage(connectionsViewModel: ConnectionsViewModel) {
                             IconButton(onClick = { close(connection.id) }) {
                                 Icon(imageVector = MiuixIcons.Close, contentDescription = "关闭连接")
                             }
+                        } else {
+                            Spacer(modifier = Modifier.width(48.dp))
                         }
                     },
                 )

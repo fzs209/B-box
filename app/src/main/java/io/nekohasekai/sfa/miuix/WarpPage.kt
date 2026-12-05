@@ -16,6 +16,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.nekohasekai.sfa.database.Settings
@@ -34,12 +36,12 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import java.util.UUID
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun WarpPage(profiles: BoxProfiles, warp: BoxWarp) {
     val scope = rememberCoroutineScope()
     var profileId by remember { mutableStateOf(-1L) }
+    var loaded by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("WARP") }
     var protocolIndex by remember { mutableStateOf(0) }
     var transportIndex by remember { mutableStateOf(1) }
@@ -70,6 +72,7 @@ internal fun WarpPage(profiles: BoxProfiles, warp: BoxWarp) {
         withContext(Dispatchers.IO) { Settings.dataStore.initialize() }
         profileId = Settings.selectedProfile
         refreshSnapshot()
+        loaded = true
     }
 
     suspend fun revision(): String {
@@ -131,7 +134,12 @@ internal fun WarpPage(profiles: BoxProfiles, warp: BoxWarp) {
                 }
             }
         }
-        if (profileId == -1L) {
+        if (!loaded) {
+            item {
+                Card(modifier = Modifier.fillMaxWidth()) { Text(text = "正在加载…", modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
+            }
+        }
+        if (loaded && profileId == -1L) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -180,15 +188,17 @@ internal fun WarpPage(profiles: BoxProfiles, warp: BoxWarp) {
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Text(text = "协议", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                    Text(text = "协议", fontWeight = FontWeight.Bold)
                     TabRow(
+                        modifier = if (busy) Modifier.alpha(0.5f) else Modifier,
                         tabs = listOf("MASQUE", "WireGuard"),
                         selectedTabIndex = protocolIndex,
                         onTabSelected = { if (!busy) protocolIndex = it },
                     )
                     if (protocolIndex == 0) {
-                        Text(text = "MASQUE 传输", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                        Text(text = "MASQUE 传输", fontWeight = FontWeight.Bold)
                         TabRow(
+                            modifier = if (busy) Modifier.alpha(0.5f) else Modifier,
                             tabs = listOf("HTTP/2", "HTTP/3"),
                             selectedTabIndex = transportIndex,
                             onTabSelected = { if (!busy) transportIndex = it },

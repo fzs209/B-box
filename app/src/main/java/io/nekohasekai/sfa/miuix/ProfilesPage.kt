@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
@@ -40,6 +42,7 @@ import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.RadioButton
@@ -66,6 +69,7 @@ internal fun ProfilesPage(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var profileList by remember { mutableStateOf<List<Profile>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
     var selectedId by remember { mutableStateOf(-1L) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -88,6 +92,8 @@ internal fun ProfilesPage(
                 selectedId = loaded.second
             } catch (failure: Exception) {
                 error = failure.message ?: failure.toString()
+            } finally {
+                loading = false
             }
         }
     }
@@ -141,9 +147,9 @@ internal fun ProfilesPage(
         if (remote) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(text = "远程会话中")
-                    Text(text = "断开远程会话后才能编辑本地配置。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                    Text(text = "断开远程会话后才能编辑本地配置。")
                     }
                 }
             }
@@ -151,7 +157,7 @@ internal fun ProfilesPage(
         if (error != null) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(text = error.orEmpty())
                     }
                 }
@@ -160,7 +166,7 @@ internal fun ProfilesPage(
         if (message != null) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(text = message.orEmpty())
                     }
                 }
@@ -194,6 +200,19 @@ internal fun ProfilesPage(
                 }
             }
         }
+        if (loading || busy) {
+            item {
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                    CircularProgressIndicator()
+                    Text(text = if (loading) "正在加载配置…" else "处理中…")
+                    }
+                }
+            }
+        }
         items(profileList, key = { it.id }) { profile ->
             val selected = profile.id == selectedId
             val deletable = !remote && !selected && !profile.typed.isDefault
@@ -213,9 +232,6 @@ internal fun ProfilesPage(
                         )
                     },
                     endActions = {
-                        if (selected) {
-                            Text(text = "使用中", color = MiuixTheme.colorScheme.primary)
-                        }
                         IconButton(onClick = { onOpenDetail(profile.id) }, enabled = !busy) {
                             Icon(imageVector = MiuixIcons.ChevronForward, contentDescription = "详情")
                         }
@@ -223,6 +239,8 @@ internal fun ProfilesPage(
                             IconButton(onClick = { pendingDelete = profile }, enabled = !busy) {
                                 Icon(imageVector = MiuixIcons.Delete, contentDescription = "删除")
                             }
+                        } else {
+                            Spacer(modifier = Modifier.width(48.dp))
                         }
                     },
                     onClick =
@@ -297,7 +315,8 @@ private fun UrlImportDialog(busy: Boolean, onDismiss: () -> Unit, onConfirm: (St
                 value = url,
                 onValueChange = { url = it },
                 label = "配置 URL",
-                singleLine = true,
+                singleLine = false,
+                maxLines = 3,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 modifier = Modifier.fillMaxWidth(),
             )

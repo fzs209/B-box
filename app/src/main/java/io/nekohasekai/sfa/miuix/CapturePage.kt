@@ -26,9 +26,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,13 +50,13 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.ChevronForward
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.window.WindowDialog
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 // Shared readers for the Map values returned by BoxCapture.invoke.
 internal fun Map<String, Any?>?.str(key: String): String = this?.get(key)?.toString().orEmpty()
@@ -169,11 +171,11 @@ internal fun CaptureHomePage(backend: MiuixBackend, running: Boolean, onOpen: (T
     ) {
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(text = "记录状态：${if (active) "记录中" else "未记录"}")
-                Text(text = "服务状态：${if (running) "运行中" else "未运行"}", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-                if (mitmActive) Text(text = "MITM 解密正在当前连接中使用。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-                Text(text = "记录从新的请求或流开始；停止记录后已有连接继续运行，记录保留到手动清空。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                Text(text = "服务状态：${if (running) "运行中" else "未运行"}")
+                if (mitmActive) Text(text = "MITM 解密正在当前连接中使用。")
+                Text(text = "记录从新的请求或流开始；停止记录后已有连接继续运行，记录保留到手动清空。")
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = { act(if (active) "capture.stop" else "capture.start", if (active) "已停止记录" else "已开始记录") },
@@ -183,7 +185,7 @@ internal fun CaptureHomePage(backend: MiuixBackend, running: Boolean, onOpen: (T
                     TextButton(text = "刷新", onClick = { refresh() }, enabled = !busy, modifier = Modifier.weight(1f))
                 }
                 TextButton(text = "清空记录", onClick = { confirmClear = true }, enabled = !busy, modifier = Modifier.fillMaxWidth())
-                if (!running) Text(text = "先启动本地服务，才能开始记录。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                if (!running) Text(text = "先启动本地服务，才能开始记录。")
                 }
             }
         }
@@ -191,7 +193,7 @@ internal fun CaptureHomePage(backend: MiuixBackend, running: Boolean, onOpen: (T
         if (message != null) item { Card(modifier = Modifier.fillMaxWidth()) { Text(text = message.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) } }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "记录", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+                Text(text = "记录", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                 CaptureRow("请求记录", "查看、搜索与导出已记录的请求") { onOpen(ToolsDestination.CaptureRequests()) }
                 CaptureRow("抓包域名", "从记录与可见的 TLS/QUIC 名称提取域名") { onOpen(ToolsDestination.CaptureDomains) }
                 CaptureRow("组包发送", "组装并发送一个请求") { onOpen(ToolsDestination.Composer()) }
@@ -200,7 +202,7 @@ internal fun CaptureHomePage(backend: MiuixBackend, running: Boolean, onOpen: (T
         }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "解密与设置", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+                Text(text = "解密与设置", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                 CaptureRow("MITM 证书", "生成、安装与导出抓包 CA") { onOpen(ToolsDestination.CaptureCertificate) }
                 CaptureRow("MITM 解密", "当前配置的解密域名与开关") { onOpen(ToolsDestination.MitmConfig) }
                 CaptureRow("抓包设置", "端口、应用、体大小与原始 TCP") { onOpen(ToolsDestination.CaptureOptions) }
@@ -208,7 +210,7 @@ internal fun CaptureHomePage(backend: MiuixBackend, running: Boolean, onOpen: (T
         }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "处理", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+                Text(text = "处理", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                 CaptureRow("处理规则", "改写、Map 与脚本规则（当前配置）") { onOpen(ToolsDestination.Processing) }
                 CaptureRow("脚本存储", "脚本的持久化存储命名空间") { onOpen(ToolsDestination.ScriptStorage) }
                 CaptureRow("断点", "暂停匹配的请求或响应") { onOpen(ToolsDestination.Breakpoints) }
@@ -260,6 +262,7 @@ internal fun CaptureRequestsPage(
     var query by remember { mutableStateOf(initialQuery) }
     var appliedQuery by remember { mutableStateOf(initialQuery) }
     var records by remember { mutableStateOf<List<Map<String, Any?>>>(emptyList()) }
+    var loaded by remember { mutableStateOf(false) }
     var versions by remember { mutableStateOf<Map<String, Any?>>(emptyMap()) }
     var active by remember { mutableStateOf(false) }
     var hasMore by remember { mutableStateOf(false) }
@@ -300,6 +303,7 @@ internal fun CaptureRequestsPage(
                 error = failure.message ?: failure.toString()
             } finally {
                 busy = false
+                loaded = true
             }
         }
     }
@@ -343,7 +347,7 @@ internal fun CaptureRequestsPage(
     ) {
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(text = if (active) "记录中" else "未记录")
                 TextField(
                     value = query,
@@ -393,7 +397,9 @@ internal fun CaptureRequestsPage(
         }
         if (error != null) item { Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) } }
         if (message != null) item { Card(modifier = Modifier.fillMaxWidth()) { Text(text = message.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) } }
-        if (records.isEmpty()) {
+        if (!loaded) {
+            item { Card(modifier = Modifier.fillMaxWidth()) { Text(text = "正在加载记录…", modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) } }
+        } else if (records.isEmpty()) {
             item { Card(modifier = Modifier.fillMaxWidth()) { Text(text = "没有符合条件的记录。", modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) } }
         }
         items(records, key = { it.str("id") }) { item ->
@@ -553,7 +559,7 @@ internal fun CaptureDetailPage(
         } else {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SelectionContainer {
                         Text(
                             text = buildString {
@@ -666,7 +672,7 @@ internal fun CaptureDetailPage(
                 item {
                     Card(modifier = Modifier.fillMaxWidth()) {
                         TabRow(
-                            modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                             tabs = listOf("请求", "响应"),
                             selectedTabIndex = partIndex,
                             onTabSelected = {
@@ -678,20 +684,25 @@ internal fun CaptureDetailPage(
                         )
                         val messageMap = if (partIndex == 1) response else request
                         val preview = if (partIndex == 1) current.obj("responsePreview") else current.obj("requestPreview")
-                        Text(text = "头", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                        Text(text = "头", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                         SelectionContainer(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                             Text(text = headerLines(messageMap.rows("headers")).ifEmpty { "（无）" })
                         }
                         val trailers = messageMap.rows("trailers")
                         if (trailers.isNotEmpty()) {
-                            Text(text = "尾部头", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                            Text(text = "尾部头", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                             SelectionContainer(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { Text(text = headerLines(trailers)) }
                         }
-                        Text(text = "体预览", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                        Text(text = "体预览", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                         SelectionContainer(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                            Text(text = preview.str("text").take(8000).ifEmpty { "（无预览）" })
+                            Text(
+                                text = preview.str("text").take(8000).ifEmpty { "（无预览）" },
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 12.sp,
+                                modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                            )
                         }
-                        if (preview.bool("hasMore")) Text(text = "预览不完整，可分页读取完整体。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                        if (preview.bool("hasMore")) Text(text = "预览不完整，可分页读取完整体。", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                         SwitchPreference(
                             checked = bodyRaw,
                             onCheckedChange = {
@@ -702,7 +713,10 @@ internal fun CaptureDetailPage(
                             },
                             title = "读取原始体（不解码）",
                         )
-                        Row(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
                             Button(
                                 onClick = { loadBody(partIndex == 1, 0, false) },
                                 enabled = !busy,
@@ -719,7 +733,12 @@ internal fun CaptureDetailPage(
                         }
                         if (bodyText.isNotEmpty()) {
                             SelectionContainer(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                                Text(text = bodyText.take(30000))
+                                Text(
+                                    text = bodyText.take(30000),
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 12.sp,
+                                    modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                                )
                             }
                             TextButton(
                                 text = "复制已读体",
@@ -743,6 +762,7 @@ internal fun CaptureDomainsPage(backend: MiuixBackend, onOpenHost: (String) -> U
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var domains by remember { mutableStateOf<List<String>>(emptyList()) }
+    var loaded by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -762,6 +782,7 @@ internal fun CaptureDomainsPage(backend: MiuixBackend, onOpenHost: (String) -> U
                 error = failure.message ?: failure.toString()
             } finally {
                 busy = false
+                loaded = true
             }
         }
     }
@@ -775,7 +796,7 @@ internal fun CaptureDomainsPage(backend: MiuixBackend, onOpenHost: (String) -> U
     ) {
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(text = "域名来自保留的请求与可见的 TLS/QUIC 名称；加密的主机名无法恢复。点按域名按它筛选请求。")
                 TextField(
                     value = query,
@@ -818,7 +839,8 @@ internal fun CaptureDomainsPage(backend: MiuixBackend, onOpenHost: (String) -> U
         }
         if (error != null) item { Card(modifier = Modifier.fillMaxWidth()) { Text(text = error.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) } }
         if (message != null) item { Card(modifier = Modifier.fillMaxWidth()) { Text(text = message.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) } }
-        if (domains.isEmpty()) item { Card(modifier = Modifier.fillMaxWidth()) { Text(text = "没有抓到的域名。", modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) } }
+        if (!loaded) item { Card(modifier = Modifier.fillMaxWidth()) { Text(text = "正在加载域名…", modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) } }
+        if (loaded && domains.isEmpty()) item { Card(modifier = Modifier.fillMaxWidth()) { Text(text = "没有抓到的域名。", modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) } }
         items(domains, key = { it }) { host ->
             Card(modifier = Modifier.fillMaxWidth()) {
                 BasicComponent(
@@ -903,7 +925,7 @@ internal fun CaptureCertificatePage(backend: MiuixBackend) {
     ) {
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(text = "HTTPS 解密要求目标应用信任此 CA。带证书固定或自有信任存储的应用可能拒绝它；把这类域名移出 MITM 解密列表。")
                 Text(text = if (exists) trust else "没有 MITM 证书")
                 Text(text = "信任状态只描述本应用进程，不证明每个目标应用都信任此 CA。")
@@ -936,11 +958,11 @@ internal fun CaptureCertificatePage(backend: MiuixBackend) {
         if (exists) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Text(text = "安装与导出", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+                    Text(text = "安装与导出", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                     CaptureRow("导出公开 CA 证书", "只包含公开证书") { run("capture.ca.export", "公开 CA 证书已导出") }
                     CaptureRow("打开证书设置", "在系统设置中安装 CA") { run("capture.ca.install", "已打开证书设置，安装后刷新信任") }
                     CaptureRow("导出系统 CA 模块", "用 Root 管理器安装后重启") { run("capture.ca.module", "CA 模块已导出") }
-                    Text(text = "Android 11 及以后先导出证书，再在系统安全设置中选择 CA 证书。系统信任需用 Magisk、KernelSU 或 APatch 安装模块并重启。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                    Text(text = "Android 11 及以后先导出证书，再在系统安全设置中选择 CA 证书。系统信任需用 Magisk、KernelSU 或 APatch 安装模块并重启。", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
                     Text(text = "私钥保留在本机，导出只含公开 CA。重新生成后需替换已安装的证书。", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 12.dp))
                 }
             }
@@ -1058,7 +1080,7 @@ internal fun CaptureOptionsPage(backend: MiuixBackend) {
     ) {
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "保存在本机。抓包进行中不能修改设置，先停止记录。HTTPS 与 TLS/TCP 解密使用当前配置的 MITM 设置。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+                Text(text = "保存在本机。抓包进行中不能修改设置，先停止记录。HTTPS 与 TLS/TCP 解密使用当前配置的 MITM 设置。", modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                 SwitchPreference(
                     checked = extractHosts,
                     onCheckedChange = { extractHosts = it },
@@ -1099,11 +1121,15 @@ internal fun CaptureOptionsPage(backend: MiuixBackend) {
                     value = packages,
                     onValueChange = { packages = it },
                     label = "抓包应用包名（逗号分隔，空为全部）",
-                    singleLine = true,
+                    singleLine = false,
+                    maxLines = 3,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 )
-                Text(text = "空选择记录经本地服务的全部应用。未知归属不匹配已选应用；共享 UID 的应用共享同一筛选。记录保留到手动清空，体上限只影响保存内容。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
-                Row(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(text = "空选择记录经本地服务的全部应用。未知归属不匹配已选应用；共享 UID 的应用共享同一筛选。记录保留到手动清空，体上限只影响保存内容。", modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     Button(onClick = { save() }, enabled = !busy && revision != null, modifier = Modifier.weight(1f)) {
                         Text(text = "保存")
                     }
@@ -1236,7 +1262,7 @@ internal fun MitmConfigPage(backend: MiuixBackend) {
     ) {
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "解密设置保存在当前选中的配置中，保存后按配置应用流程生效。", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
+                Text(text = "解密设置保存在当前选中的配置中，保存后按配置应用流程生效。", modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp))
                 SwitchPreference(checked = enabled, onCheckedChange = { enabled = it }, title = "解密 HTTPS", enabled = !busy)
                 SwitchPreference(checked = h2, onCheckedChange = { h2 = it }, title = "MITM over HTTP/2", enabled = !busy)
                 SwitchPreference(checked = h3, onCheckedChange = { h3 = it }, title = "MITM over HTTP/3", enabled = !busy)
@@ -1253,17 +1279,23 @@ internal fun MitmConfigPage(backend: MiuixBackend) {
                     title = "请求 QUIC 回退到 TCP",
                     enabled = !busy,
                 )
-                Text(text = "解密域名（每行一个，支持通配与端口；以 - 开头表示排除）", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp))
-                Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 120.dp)) {
+                Text(text = "解密域名（每行一个，支持通配与端口；以 - 开头表示排除）", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp))
+                Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 120.dp, max = 240.dp)) {
                     BasicTextField(
                         value = hosts,
                         onValueChange = { hosts = it },
                         enabled = !busy && root != null,
-                        textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp),
+                        textStyle =
+                            TextStyle(
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 13.sp,
+                                color = MiuixTheme.colorScheme.onSurface,
+                            ),
+                        cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
                         modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp),
                     )
                 }
-                Row(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { save() }, enabled = !busy && root != null, modifier = Modifier.weight(1f)) {
                         Text(text = "保存")
                     }

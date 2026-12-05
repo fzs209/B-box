@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -41,7 +42,6 @@ import top.yukonga.miuix.kmp.icon.extended.ChevronForward
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import androidx.compose.ui.Alignment
 
 @Composable
 internal fun ProfileDetailPage(
@@ -114,7 +114,7 @@ internal fun ProfileDetailPage(
         if (remote) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(text = "远程会话中，断开后才能编辑本地配置。")
                     }
                 }
@@ -162,7 +162,10 @@ internal fun ProfileDetailPage(
             }
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
                     TextField(
                         value = name,
                         onValueChange = { name = it },
@@ -175,7 +178,8 @@ internal fun ProfileDetailPage(
                             value = url,
                             onValueChange = { url = it },
                             label = "远程 URL（留空为本地配置）",
-                            singleLine = true,
+                            singleLine = false,
+                            maxLines = 3,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -262,6 +266,7 @@ internal fun ProfileDetailPage(
                             Icon(imageVector = MiuixIcons.ChevronForward, contentDescription = null)
                         },
                         onClick = if (selected && !remote) onOpenWarp else null,
+                        enabled = selected && !remote,
                     )
                 }
             }
