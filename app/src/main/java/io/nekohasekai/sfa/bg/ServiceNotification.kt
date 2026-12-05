@@ -17,7 +17,7 @@ import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.libbox.StatusMessage
 import io.nekohasekai.sfa.Application
 import io.nekohasekai.sfa.R
-import io.nekohasekai.sfa.compose.MainActivity
+import io.nekohasekai.sfa.miuix.MiuixMainActivity
 import io.nekohasekai.sfa.constant.Action
 import io.nekohasekai.sfa.constant.Status
 import io.nekohasekai.sfa.database.Settings
@@ -59,7 +59,7 @@ class ServiceNotification(private val status: MutableLiveData<Status>, private v
                     0,
                     Intent(
                         service,
-                        MainActivity::class.java,
+                        MiuixMainActivity::class.java,
                     ).setFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
                     flags,
                 ),

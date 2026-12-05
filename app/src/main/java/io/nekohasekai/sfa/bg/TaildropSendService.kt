@@ -13,7 +13,7 @@ import androidx.core.app.ServiceCompat
 import io.nekohasekai.sfa.Application
 import io.nekohasekai.sfa.BuildConfig
 import io.nekohasekai.sfa.R
-import io.nekohasekai.sfa.compose.MainActivity
+import io.nekohasekai.sfa.miuix.MiuixMainActivity
 import io.nekohasekai.sfa.backend.tools.TaildropSendManager
 import io.nekohasekai.sfa.backend.tools.TaildropSendState
 import kotlinx.coroutines.CoroutineScope
@@ -81,7 +81,7 @@ class TaildropSendService : Service() {
             PendingIntent.getActivity(
                 this,
                 0,
-                Intent(this, MainActivity::class.java).setFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
+                Intent(this, MiuixMainActivity::class.java).setFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
                 PendingIntent.FLAG_IMMUTABLE,
             ),
         )

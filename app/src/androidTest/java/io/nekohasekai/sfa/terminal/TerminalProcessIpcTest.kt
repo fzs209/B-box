@@ -9,7 +9,7 @@ import android.os.IBinder
 import android.os.Process
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import io.nekohasekai.sfa.flutter.ipc.IpcPayload
+import io.nekohasekai.sfa.terminal.IpcPayload
 import io.nekohasekai.sfa.terminal.fixture.ITerminalBackendFixture
 import io.nekohasekai.sfa.terminal.fixture.ITerminalRendererFixture
 import io.nekohasekai.sfa.terminal.fixture.TerminalBackendFixture

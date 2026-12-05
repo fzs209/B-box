@@ -30,7 +30,7 @@ BADGING = (
     "package: name='io.ericlee.bfa' versionCode='749' versionName='1.0.1'\n"
     "sdkVersion:'24'\n"
     "application-label:'B-box'\n"
-    "launchable-activity: name='io.nekohasekai.sfa.compose.MainActivity'\n"
+    "launchable-activity: name='io.nekohasekai.sfa.miuix.MiuixMainActivity'\n"
 )
 
 
@@ -107,12 +107,8 @@ class ReleaseTests(unittest.TestCase):
         self.assertNotEqual(self.run_version_script().returncode, 0)
         self.assertFalse(Path(os.environ['GITHUB_OUTPUT']).exists())
 
-    def test_flutter_package_version_matches_application_version(self):
+    def test_application_version_code_is_current(self):
         properties = verify_release.read_version_properties(REPOSITORY / 'version.properties')
-        flutter_version = re.search(
-            r'^version: (.+)$', (REPOSITORY / 'flutter/pubspec.yaml').read_text(), re.MULTILINE
-        ).group(1)
-        self.assertEqual(flutter_version, f"{properties['VERSION_NAME']}+{properties['VERSION_CODE']}")
         self.assertGreater(int(properties['VERSION_CODE']), 748)
 
     def test_application_version_rejects_names_the_update_parser_cannot_match(self):

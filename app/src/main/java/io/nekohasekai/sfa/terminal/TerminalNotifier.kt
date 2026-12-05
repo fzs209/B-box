@@ -10,7 +10,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import io.nekohasekai.sfa.R
 import io.nekohasekai.sfa.bg.ServiceNotification
-import io.nekohasekai.sfa.compose.MainActivity
+import io.nekohasekai.sfa.miuix.MiuixMainActivity
 import java.util.concurrent.atomic.AtomicInteger
 
 /** Desktop notifications (OSC 9 / OSC 777) from terminal sessions. */
@@ -24,7 +24,7 @@ object TerminalNotifier {
     fun notify(context: Context, sessionTitle: String?, title: String, body: String) {
         if (title.isEmpty() && body.isEmpty()) return
         ensureChannel(context)
-        val intent = Intent(context, MainActivity::class.java).apply {
+        val intent = Intent(context, MiuixMainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         val pendingIntent = PendingIntent.getActivity(

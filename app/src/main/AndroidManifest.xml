@@ -44,11 +44,8 @@
         android:theme="@style/AppTheme"
         tools:targetApi="31">
 
-        <meta-data android:name="flutterEmbedding" android:value="2" />
-
         <activity
-            android:name=".compose.MainActivity"
-            android:process=":ui"
+            android:name=".miuix.MiuixMainActivity"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
             android:launchMode="singleTask"
@@ -56,8 +53,6 @@
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/AppTheme">
-            <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
-            <meta-data android:name="io.flutter.embedding.android.NormalTheme" android:resource="@style/AppTheme" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
@@ -115,34 +110,15 @@
 
         </activity>
         <activity
-            android:name=".miuix.MiuixMainActivity"
-            android:exported="true"
-            android:icon="@mipmap/ic_launcher"
-            android:label="@string/miuix_entry_label"
-            android:launchMode="singleTask"
-            android:hardwareAccelerated="true"
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
-            android:windowSoftInputMode="adjustResize"
-            android:theme="@style/AppTheme">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-        <activity
-            android:name=".compose.ShareActivity"
-            android:process=":ui"
+            android:name=".miuix.ShareActivity"
             android:excludeFromRecents="true"
             android:exported="true"
-            android:label="@string/taildrop"
+            android:label="@string/app_name"
             android:taskAffinity=""
             android:hardwareAccelerated="true"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/AppTheme">
-            <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
-            <meta-data android:name="io.flutter.embedding.android.NormalTheme" android:resource="@style/AppTheme" />
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <action android:name="android.intent.action.SEND_MULTIPLE" />
@@ -153,14 +129,6 @@
             </intent-filter>
         </activity>
 
-        <service
-            android:name=".flutter.UiIdleJobService"
-            android:process=":ui"
-            android:permission="android.permission.BIND_JOB_SERVICE"
-            android:exported="true" />
-        <service
-            android:name=".flutter.ipc.BoxUiService"
-            android:exported="false" />
         <service
             android:name=".terminal.BoxTerminalService"
             android:exported="false" />

@@ -11,8 +11,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.Process
-import io.nekohasekai.sfa.flutter.UiProcess
-import io.nekohasekai.sfa.flutter.ipc.IpcPayload
+import io.nekohasekai.sfa.terminal.IpcPayload
 import io.nekohasekai.sfa.terminal.TerminalClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -25,7 +24,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Runs the production mirror in the actual :ui PID; excluded from Release. */
+/** Runs the production mirror in a separate test PID; excluded from Release. */
 class TerminalRendererFixture : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var client: TerminalClient? = null
@@ -59,7 +58,8 @@ class TerminalRendererFixture : Service() {
         override fun mainHeld(): Boolean = held.get()
         override fun releaseMain() { release.countDown() }
         override fun killProcess() {
-            check(UiProcess.isUiProcess(this@TerminalRendererFixture)) { "Refusing to kill the backend fixture process" }
+            val processName = runCatching { java.io.File("/proc/self/cmdline").readText().substringBefore('\u0000').trim() }.getOrDefault("")
+            check(processName.endsWith(":ipc-test")) { "Refusing to kill the backend fixture process" }
             Process.killProcess(Process.myPid())
         }
     }

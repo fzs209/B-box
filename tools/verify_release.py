@@ -101,6 +101,8 @@ def verify_apk(path, properties):
         names = apk.namelist()
         abis = {name.split('/')[1] for name in names
                 if name.startswith('lib/') and name.endswith('.so')}
+        if any(name.endswith('/libflutter.so') or name.startswith('assets/flutter_assets/') for name in names):
+            raise SystemExit('Retired Flutter runtime was packaged')
         if any(name.endswith('/libbbox_capture.so') for name in names):
             raise SystemExit('Retired capture collector was packaged')
         if any(name.startswith('META-INF/xposed/') or name == 'assets/xposed_init' for name in names):
@@ -137,7 +139,7 @@ def verify_apk(path, properties):
         (line for line in badging.splitlines() if line.startswith('launchable-activity: ')), ''
     )
     launcher = dict(re.findall(r"(\w+)='([^']*)'", launcher_line))
-    if launcher.get('name') != 'io.nekohasekai.sfa.compose.MainActivity':
+    if launcher.get('name') != 'io.nekohasekai.sfa.miuix.MiuixMainActivity':
         raise SystemExit(f'Unexpected launcher activity: {launcher.get("name")!r}')
     labels = dict(re.findall(r"^(application-label(?:-[^:]+)?):'(.*)'$", badging, re.MULTILINE))
     if 'application-label' not in labels or any(label != 'B-box-Test' for label in labels.values()):

@@ -1,6 +1,7 @@
 package io.nekohasekai.sfa.miuix
 
 import android.Manifest
+import android.content.Intent
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
@@ -26,6 +27,7 @@ import io.nekohasekai.sfa.backend.usbip.USBIPStatusViewModel
 import io.nekohasekai.sfa.bg.BoxService
 import io.nekohasekai.sfa.bg.ServiceConnection
 import io.nekohasekai.sfa.bg.ServiceNotification
+import io.nekohasekai.sfa.constant.Action
 import io.nekohasekai.sfa.constant.Alert
 import io.nekohasekai.sfa.constant.ServiceMode
 import io.nekohasekai.sfa.constant.Status
@@ -51,9 +53,11 @@ import io.nekohasekai.sfa.flutter.ServiceSettingsChange
 import io.nekohasekai.sfa.flutter.prepareProfileRuleSetUpdate
 import io.nekohasekai.sfa.flutter.validateProfileRuleSetUpdate
 import io.nekohasekai.sfa.utils.CommandTarget
+import io.nekohasekai.sfa.utils.RemoteControlManager
 import io.nekohasekai.sfa.vendor.PackageQueryManager
 import io.nekohasekai.sfa.vendor.PerAppProxyScanner
 import android.net.Uri
+import android.provider.OpenableColumns
 import android.os.PowerManager
 import io.nekohasekai.sfa.Application
 import kotlinx.coroutines.CompletableDeferred
@@ -65,8 +69,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
 /**
- * Miuix UI entry. Runs in the default process and talks to the same backend
- * as the Flutter UI, which stays untouched.
+ * Miuix UI entry and the only launcher activity. Runs in the default process
+ * and handles profile deep links, file opens and the QS tile preferences entry.
  */
 class MiuixMainActivity :
     ComponentActivity(),
@@ -77,6 +81,8 @@ class MiuixMainActivity :
     private val logViewModel: LogViewModel by viewModels()
     private val connection = ServiceConnection(this, this)
     private val startError = MutableStateFlow<String?>(null)
+    private val importMessage = MutableStateFlow<String?>(null)
+    private val requestedTab = MutableStateFlow(-1)
 
     private val profiles =
         BoxProfiles(beforeApply = { ProfileContent.requireStableService(dashboardViewModel.serviceStatus.value) }) { recover ->
@@ -294,10 +300,78 @@ class MiuixMainActivity :
                 qrScanner = qrScanner,
                 backend = backend,
                 startError = startError,
+                importMessage = importMessage,
+                requestedTab = requestedTab,
+                onDismissImportMessage = { importMessage.value = null },
+                onTabRequestConsumed = { requestedTab.value = -1 },
                 onStart = ::requestStart,
                 onStop = { BoxService.stop() },
             )
         }
+        if (savedInstanceState == null) handleIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(intent: Intent?) {
+        if (intent == null) return
+        when (intent.action) {
+            "android.service.quicksettings.action.QS_TILE_PREFERENCES" -> requestedTab.value = 3
+            Action.OPEN_URL -> {
+                val uri = intent.data ?: return
+                runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                    .onFailure { importMessage.value = it.message ?: "无法打开链接" }
+            }
+            Intent.ACTION_VIEW -> {
+                val uri = intent.data ?: return
+                importFromUri(uri)
+            }
+        }
+    }
+
+    private fun importFromUri(uri: Uri) {
+        if (RemoteControlManager.remoteServer.value != null) {
+            importMessage.value = "远程会话中，无法导入本地配置"
+            return
+        }
+        lifecycleScope.launch {
+            try {
+                val message =
+                    withContext(Dispatchers.IO) {
+                        Settings.dataStore.initialize()
+                        if (uri.scheme == "sing-box") {
+                            importSubscriptionUrl(profiles, subscriptions, "", uri.toString())
+                        } else {
+                            val bytes =
+                                contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                                    ?: error("无法读取所选文件")
+                            val name = documentName(uri)
+                            saveDecodedProfile(profiles, profiles.decode(bytes, name), name)
+                            "已导入配置"
+                        }
+                    }
+                importMessage.value = message
+                requestedTab.value = 1
+            } catch (failure: Exception) {
+                importMessage.value = failure.message ?: failure.toString()
+            }
+        }
+    }
+
+    private fun documentName(uri: Uri): String {
+        val name =
+            if (uri.scheme == "content") {
+                contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                    if (it.moveToFirst()) it.getString(0) else null
+                }
+            } else {
+                uri.lastPathSegment
+            }
+        return name ?: "Imported profile"
     }
 
     override fun onStart() {

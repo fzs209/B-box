@@ -26,7 +26,7 @@ import io.nekohasekai.libbox.PlatformInterface
 import io.nekohasekai.libbox.SystemProxyStatus
 import io.nekohasekai.sfa.Application
 import io.nekohasekai.sfa.R
-import io.nekohasekai.sfa.compose.MainActivity
+import io.nekohasekai.sfa.miuix.MiuixMainActivity
 import io.nekohasekai.sfa.constant.Action
 import io.nekohasekai.sfa.constant.Alert
 import io.nekohasekai.sfa.constant.Status
@@ -474,7 +474,7 @@ class BoxService(private val service: Service, private val platformInterface: Pl
                     0,
                     Intent(
                         service,
-                        MainActivity::class.java,
+                        MiuixMainActivity::class.java,
                     ).apply {
                         setAction(Action.OPEN_URL).setData(Uri.parse(notification.openURL))
                         setFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)

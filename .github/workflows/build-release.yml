@@ -35,38 +35,8 @@ jobs:
           compression-level: 0
           retention-days: 1
 
-  flutter:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup-flutter
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: android-actions/setup-android@v3
-        with:
-          packages: >-
-            platform-tools
-            ndk;28.2.13676358
-          log-accepted-android-sdk-licenses: false
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Build Flutter Release library
-        working-directory: flutter
-        run: flutter build aar --no-debug --no-profile --target-platform android-arm64
-      - uses: actions/upload-artifact@v4
-        with:
-          name: flutter-aar-arm64
-          path: flutter/build/host/outputs/repo/
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 1
-
   build:
-    needs: [core, flutter]
+    needs: [core]
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     defaults:
@@ -103,12 +73,6 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-
-      - name: Download Flutter Release library from this run
-        uses: actions/download-artifact@v5
-        with:
-          name: flutter-aar-arm64
-          path: flutter/build/host/outputs/repo
 
       - name: Prepare signing key
         env:

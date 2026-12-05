@@ -84,49 +84,6 @@ jobs:
         if: ${{ !cancelled() && (steps.httpdebug_base.outcome == 'success' || steps.httpdebug_base.outcome == 'failure') }}
         working-directory: core
         run: go test -json -race -tags=with_quic -ldflags=-checklinkname=0 ./route -run '^TestBboxHTTPDebug' -count=1 -timeout=5m
-  flutter:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v5
-      - name: Check out the submodules checked by the source guardrails
-        run: git submodule update --init --depth 1
-      - run: python3 tools/verify_newui.py
-      - uses: ./.github/actions/setup-flutter
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: android-actions/setup-android@v3
-        with:
-          # Install Flutter's NDK once before Gradle configures AAR projects.
-          packages: >-
-            platform-tools
-            ndk;28.2.13676358
-          log-accepted-android-sdk-licenses: false
-      - name: Analyze Flutter
-        working-directory: flutter
-        run: flutter analyze --no-fatal-infos
-      - name: Flutter interaction and layout tests
-        working-directory: flutter
-        run: flutter test --reporter expanded test packages/prism_ui/test
-      - name: Build Flutter Android libraries
-        working-directory: flutter
-        run: flutter build aar --no-profile --target-platform android-arm64
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: newui-validation
-          path: |
-            flutter/test/failures/
-            flutter/build/screenshots/
-          retention-days: 7
-      - uses: actions/upload-artifact@v4
-        with:
-          name: flutter-aar-arm64
-          path: flutter/build/host/outputs/repo/
-          if-no-files-found: error
-          retention-days: 7
   android:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -139,11 +96,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: ./.github/actions/setup-flutter
       - uses: gradle/actions/setup-gradle@v4
-      - name: Build Flutter debug library
-        working-directory: flutter
-        run: flutter build aar --no-profile --no-release --target-platform android-x64
       - name: Run JVM tests and build emulator APKs
         run: ./gradlew :app:testOtherDebugUnitTest :app:compilePlayDebugKotlin :app:assembleOtherDebug :app:assembleOtherDebugAndroidTest -PemulatorOnly=true --no-daemon --console=plain --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process
       - uses: actions/upload-artifact@v4

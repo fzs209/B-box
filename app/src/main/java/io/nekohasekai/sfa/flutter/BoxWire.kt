@@ -6,6 +6,8 @@ import io.nekohasekai.sfa.backend.dashboard.DashboardUiState
 import io.nekohasekai.sfa.bg.BoxService
 import io.nekohasekai.sfa.database.Settings
 import io.nekohasekai.sfa.utils.RemoteControlManager
+import org.json.JSONArray
+import org.json.JSONObject
 
 internal fun DashboardUiState.toWire(): Map<String, Any?> = mapOf(
     "status" to serviceStatus.name,
@@ -50,3 +52,12 @@ internal fun Connection.toWire(): Map<String, Any?> = mapOf(
         mapOf("id" to it.processId, "path" to it.processPath, "user" to it.userName, "packages" to it.packageNames)
     },
 )
+
+internal fun jsonObject(value: JSONObject): Map<String, Any?> = value.keys().asSequence().associateWith { jsonValue(value.get(it)) }
+
+private fun jsonValue(value: Any?): Any? = when (value) {
+    JSONObject.NULL -> null
+    is JSONObject -> jsonObject(value)
+    is JSONArray -> (0 until value.length()).map { jsonValue(value.get(it)) }
+    else -> value
+}

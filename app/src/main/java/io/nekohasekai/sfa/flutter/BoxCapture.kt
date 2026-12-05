@@ -35,13 +35,6 @@ internal class BoxCapture(
     private val pickDocument: suspend (String?, String) -> Uri?,
     private val openActivity: suspend (Intent) -> Unit,
 ) : Closeable {
-    constructor(activity: BoxHost) : this(
-        activity,
-        activity.serviceStatus,
-        { name, mimeType -> activity.pickDocument(name, mimeType) },
-        { intent -> activity.openActivity(intent) },
-    )
-
     private val directory = File(context.noBackupFilesDir, "http-debug")
     private val captures = File(directory, "captures")
     private val settings = CaptureSettings(directory)

@@ -1,2 +1,1 @@
-# Flutter locates the generated plugin entry point by its class name.
--keep class io.flutter.plugins.GeneratedPluginRegistrant { *; }
+# Flutter was removed in stage 5; no plugin registrant is packaged.

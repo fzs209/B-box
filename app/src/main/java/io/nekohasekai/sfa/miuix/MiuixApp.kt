@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -114,6 +115,10 @@ internal fun MiuixApp(
     qrScanner: BoxQrScanner,
     backend: MiuixBackend,
     startError: StateFlow<String?>,
+    importMessage: StateFlow<String?>,
+    requestedTab: StateFlow<Int>,
+    onDismissImportMessage: () -> Unit,
+    onTabRequestConsumed: () -> Unit,
     onStart: () -> Unit,
     onStop: () -> Unit,
 ) {
@@ -136,6 +141,18 @@ internal fun MiuixApp(
         var profileSubPage by remember { mutableStateOf<ProfileSubPage>(ProfileSubPage.None) }
         var toolsDestination by remember { mutableStateOf<ToolsDestination>(ToolsDestination.Home) }
         var settingsDestination by remember { mutableStateOf<SettingsDestination>(SettingsDestination.Home) }
+        val tabRequest by requestedTab.collectAsStateWithLifecycle()
+        LaunchedEffect(tabRequest) {
+            if (tabRequest in miuixTabs.indices) {
+                selectedTab = tabRequest
+                if (tabRequest != 0) subPage = DashboardSubPage.None
+                if (tabRequest != 1) profileSubPage = ProfileSubPage.None
+                if (tabRequest != 2) toolsDestination = ToolsDestination.Home
+                if (tabRequest != 3) settingsDestination = SettingsDestination.Home
+                onTabRequestConsumed()
+            }
+        }
+        val importNotice by importMessage.collectAsStateWithLifecycle()
         val dashboardState by dashboardViewModel.uiState.collectAsStateWithLifecycle()
         val groupsState by groupsViewModel.uiState.collectAsStateWithLifecycle()
         val outboundTags =
@@ -499,6 +516,18 @@ internal fun MiuixApp(
                                     },
                                 )
                         }
+                }
+                if (importNotice != null) {
+                    Card(
+                        modifier =
+                            Modifier
+                                .align(Alignment.TopCenter)
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                    ) {
+                        Text(text = importNotice.orEmpty())
+                        Button(onClick = onDismissImportMessage) { Text(text = "知道了") }
+                    }
                 }
             }
         }

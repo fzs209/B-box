@@ -5,7 +5,7 @@ import android.os.IBinder
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import io.github.sagernet.libghostty.GhosttyTerminalSession
-import io.nekohasekai.sfa.flutter.ipc.IpcPayload
+import io.nekohasekai.sfa.terminal.IpcPayload
 import io.nekohasekai.sfa.terminal.BoxTerminalService
 import io.nekohasekai.sfa.terminal.ManagedSession
 import io.nekohasekai.sfa.terminal.TailscaleSSHPresentedSession

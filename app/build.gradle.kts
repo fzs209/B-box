@@ -169,8 +169,6 @@ android {
 }
 
 dependencies {
-    debugImplementation("io.ericlee.bbox_ui:flutter_debug:1.0")
-    releaseImplementation("io.ericlee.bbox_ui:flutter_release:1.0")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 
     // libbox
