@@ -84,28 +84,18 @@ class MiuixMainActivity :
     private val importMessage = MutableStateFlow<String?>(null)
     private val requestedTab = MutableStateFlow(-1)
 
-    private val profiles =
-        BoxProfiles(beforeApply = { ProfileContent.requireStableService(dashboardViewModel.serviceStatus.value) }) { recover ->
-            withContext(Dispatchers.Main) { applyProfile(recover = recover) }
-        }
+    // Backend helpers are created in onCreate: several of them call Context
+    // methods while constructing, and the Activity base context does not
+    // exist yet during field initialization.
+    private lateinit var profiles: BoxProfiles
 
-    private val subscriptions =
-        BoxNodeSubscriptions(beforeApply = { ProfileContent.requireStableService(dashboardViewModel.serviceStatus.value) }) { recover ->
-            withContext(Dispatchers.Main) { applyProfile(recover = recover) }
-        }
+    private lateinit var subscriptions: BoxNodeSubscriptions
 
-    private val warpProfiles =
-        BoxWarpProfiles(beforeApply = { ProfileContent.requireStableService(dashboardViewModel.serviceStatus.value) }) { recover ->
-            withContext(Dispatchers.Main) { applyProfile(recover = recover) }
-        }
+    private lateinit var warpProfiles: BoxWarpProfiles
 
-    private val warp =
-        BoxWarp(
-            prepare = { id, revision, session -> warpProfiles.prepare(id, revision, session) },
-            commit = { target, node -> warpProfiles.commit(target, node) },
-        )
+    private lateinit var warp: BoxWarp
 
-    private val qrScanner = BoxQrScanner(profiles::decode)
+    private lateinit var qrScanner: BoxQrScanner
 
     private val networkQualityViewModel: NetworkQualityViewModel by viewModels()
     private val stunViewModel: STUNTestViewModel by viewModels()
@@ -116,62 +106,90 @@ class MiuixMainActivity :
     private val openConnectViewModel: OpenConnectStatusViewModel by viewModels()
     private val usbipViewModel: USBIPStatusViewModel by viewModels()
 
-    private val webdav = BoxWebDAV(this)
-    private val backups =
-        BoxBackups(
-            this,
-            dashboardViewModel.serviceStatus,
-            ::settingsSnapshot,
-            ::patchSettings,
-            { restart, recover -> withContext(Dispatchers.Main) { applyProfile(restart = restart, recover = recover) } },
-            publish = {},
-            emit = { _, _ -> },
-            webdav = webdav,
-        )
-    private val reports = BoxReports(this) { name -> pickCreateDocument(name) }
-    private val ruleSets =
-        BoxRuleSets<RuleSetUpdateProfile>(
-            prepare = { request, created ->
-                val session = CommandTarget.localSession()
-                prepareProfileRuleSetUpdate(request, session, created)
-            },
-            validate = { target -> validateProfileRuleSetUpdate(target) },
-        )
-    private val capture =
-        BoxCapture(
-            context = this,
-            serviceStatus = dashboardViewModel.serviceStatus,
-            pickDocument = { name, _ -> if (name != null) pickCreateDocument(name) else pickOpenDocument() },
-            openActivity = { intent -> startActivity(intent) },
-        )
-    private val scripts =
-        BoxScripts<ScriptDebugProfile>(
-            prepare = { request, created -> prepareProfileScript(request, CommandTarget.localSession(), created) },
-            validate = { target -> validateProfileScript(target) },
-        )
-    private val backend =
-        MiuixBackend(
-            networkQuality = networkQualityViewModel,
-            stun = stunViewModel,
-            tailscale = tailscaleViewModel,
-            ping = tailscalePingViewModel,
-            taildrop = taildropViewModel,
-            openVpn = openVpnViewModel,
-            openConnect = openConnectViewModel,
-            usbip = usbipViewModel,
-            backups = backups,
-            webdav = webdav,
-            reports = reports,
-            ruleSets = ruleSets,
-            capture = capture,
-            scripts = scripts,
-            profiles = profiles,
-            pickCreateDocument = ::pickCreateDocument,
-            pickOpenDocument = ::pickOpenDocument,
-            patchSettings = ::patchSettings,
-            setServiceSetting = ::setServiceSetting,
-            settingsSnapshot = ::settingsSnapshot,
-        )
+    private lateinit var webdav: BoxWebDAV
+    private lateinit var backups: BoxBackups
+    private lateinit var reports: BoxReports
+    private lateinit var ruleSets: BoxRuleSets<RuleSetUpdateProfile>
+    private lateinit var capture: BoxCapture
+    private lateinit var scripts: BoxScripts<ScriptDebugProfile>
+    private lateinit var backend: MiuixBackend
+
+    private fun createBackendHelpers() {
+        profiles =
+            BoxProfiles(beforeApply = { ProfileContent.requireStableService(dashboardViewModel.serviceStatus.value) }) { recover ->
+                withContext(Dispatchers.Main) { applyProfile(recover = recover) }
+            }
+        subscriptions =
+            BoxNodeSubscriptions(beforeApply = { ProfileContent.requireStableService(dashboardViewModel.serviceStatus.value) }) { recover ->
+                withContext(Dispatchers.Main) { applyProfile(recover = recover) }
+            }
+        warpProfiles =
+            BoxWarpProfiles(beforeApply = { ProfileContent.requireStableService(dashboardViewModel.serviceStatus.value) }) { recover ->
+                withContext(Dispatchers.Main) { applyProfile(recover = recover) }
+            }
+        warp =
+            BoxWarp(
+                prepare = { id, revision, session -> warpProfiles.prepare(id, revision, session) },
+                commit = { target, node -> warpProfiles.commit(target, node) },
+            )
+        qrScanner = BoxQrScanner(profiles::decode)
+        webdav = BoxWebDAV(this)
+        backups =
+            BoxBackups(
+                this,
+                dashboardViewModel.serviceStatus,
+                ::settingsSnapshot,
+                ::patchSettings,
+                { restart, recover -> withContext(Dispatchers.Main) { applyProfile(restart = restart, recover = recover) } },
+                publish = {},
+                emit = { _, _ -> },
+                webdav = webdav,
+            )
+        reports = BoxReports(this) { name -> pickCreateDocument(name) }
+        ruleSets =
+            BoxRuleSets<RuleSetUpdateProfile>(
+                prepare = { request, created ->
+                    val session = CommandTarget.localSession()
+                    prepareProfileRuleSetUpdate(request, session, created)
+                },
+                validate = { target -> validateProfileRuleSetUpdate(target) },
+            )
+        capture =
+            BoxCapture(
+                context = this,
+                serviceStatus = dashboardViewModel.serviceStatus,
+                pickDocument = { name, _ -> if (name != null) pickCreateDocument(name) else pickOpenDocument() },
+                openActivity = { intent -> startActivity(intent) },
+            )
+        scripts =
+            BoxScripts<ScriptDebugProfile>(
+                prepare = { request, created -> prepareProfileScript(request, CommandTarget.localSession(), created) },
+                validate = { target -> validateProfileScript(target) },
+            )
+        backend =
+            MiuixBackend(
+                networkQuality = networkQualityViewModel,
+                stun = stunViewModel,
+                tailscale = tailscaleViewModel,
+                ping = tailscalePingViewModel,
+                taildrop = taildropViewModel,
+                openVpn = openVpnViewModel,
+                openConnect = openConnectViewModel,
+                usbip = usbipViewModel,
+                backups = backups,
+                webdav = webdav,
+                reports = reports,
+                ruleSets = ruleSets,
+                capture = capture,
+                scripts = scripts,
+                profiles = profiles,
+                pickCreateDocument = ::pickCreateDocument,
+                pickOpenDocument = ::pickOpenDocument,
+                patchSettings = ::patchSettings,
+                setServiceSetting = ::setServiceSetting,
+                settingsSnapshot = ::settingsSnapshot,
+            )
+    }
 
     private var pendingCreate: CompletableDeferred<Uri?>? = null
     private var pendingOpen: CompletableDeferred<Uri?>? = null
@@ -288,6 +306,7 @@ class MiuixMainActivity :
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        createBackendHelpers()
         setContent {
             MiuixApp(
                 dashboardViewModel = dashboardViewModel,
@@ -385,11 +404,11 @@ class MiuixMainActivity :
     }
 
     override fun onDestroy() {
-        warp.close()
-        qrScanner.close()
-        ruleSets.close()
-        scripts.close()
-        capture.close()
+        if (::warp.isInitialized) warp.close()
+        if (::qrScanner.isInitialized) qrScanner.close()
+        if (::ruleSets.isInitialized) ruleSets.close()
+        if (::scripts.isInitialized) scripts.close()
+        if (::capture.isInitialized) capture.close()
         super.onDestroy()
     }
 
