@@ -59,7 +59,7 @@ class TerminalRendererFixture : Service() {
         override fun releaseMain() { release.countDown() }
         override fun killProcess() {
             val processName = runCatching { java.io.File("/proc/self/cmdline").readText().substringBefore('\u0000').trim() }.getOrDefault("")
-            check(processName.endsWith(":ipc-test")) { "Refusing to kill the backend fixture process" }
+            check(processName.endsWith(":ipctest")) { "Refusing to kill the backend fixture process" }
             Process.killProcess(Process.myPid())
         }
     }

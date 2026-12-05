@@ -7,10 +7,10 @@
         <service
             android:name=".terminal.fixture.TerminalRendererFixture"
             android:exported="false"
-            android:process=":ipc-test" />
+            android:process=":ipctest" />
         <service
             android:name=".bg.fixture.AutoRedirectHandlerFixture"
             android:exported="false"
-            android:process=":ipc-test" />
+            android:process=":ipctest" />
     </application>
 </manifest>
