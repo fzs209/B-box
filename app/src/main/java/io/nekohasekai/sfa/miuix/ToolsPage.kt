@@ -132,6 +132,74 @@ internal sealed interface ToolsDestination {
     data class ReportText(val kind: String, val id: String, val name: String, val label: String) : ToolsDestination {
         override val title = label
     }
+
+    data object Capture : ToolsDestination {
+        override val title = "抓包与脚本"
+    }
+
+    data class CaptureRequests(val query: String = "") : ToolsDestination {
+        override val title = "请求记录"
+    }
+
+    data class CaptureDetail(val id: String) : ToolsDestination {
+        override val title = "请求详情"
+    }
+
+    data object CaptureDomains : ToolsDestination {
+        override val title = "抓包域名"
+    }
+
+    data object CaptureCertificate : ToolsDestination {
+        override val title = "MITM 证书"
+    }
+
+    data object CaptureOptions : ToolsDestination {
+        override val title = "抓包设置"
+    }
+
+    data object MitmConfig : ToolsDestination {
+        override val title = "MITM 解密"
+    }
+
+    data object Processing : ToolsDestination {
+        override val title = "处理规则"
+    }
+
+    data class ProcessingRule(val section: String, val kind: String, val index: Int) : ToolsDestination {
+        override val title = "编辑规则"
+    }
+
+    data object ScriptStorage : ToolsDestination {
+        override val title = "脚本存储"
+    }
+
+    data object Breakpoints : ToolsDestination {
+        override val title = "断点"
+    }
+
+    data class PausedMessage(val id: String) : ToolsDestination {
+        override val title = "暂停的消息"
+    }
+
+    data class Composer(val templateId: String = "") : ToolsDestination {
+        override val title = "组包发送"
+    }
+
+    data class Replay(val id: String) : ToolsDestination {
+        override val title = "重放请求"
+    }
+
+    data class StreamInject(val streamId: String, val direction: String, val opcode: Int, val websocket: Boolean) : ToolsDestination {
+        override val title = "流注入"
+    }
+
+    data object Collection : ToolsDestination {
+        override val title = "保存的请求"
+    }
+
+    data object Throttle : ToolsDestination {
+        override val title = "弱网模拟"
+    }
 }
 
 internal fun reportTitle(kind: String): String =
@@ -208,6 +276,12 @@ internal fun ToolsHomePage(
                 ) {
                     Text(text = "当前配置没有端点。")
                 }
+            }
+        }
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Text(text = "抓包与脚本")
+                ToolRow("抓包与脚本", "请求记录、MITM、处理规则、断点与重放") { onOpen(ToolsDestination.Capture) }
             }
         }
         item {

@@ -36,6 +36,11 @@ import io.nekohasekai.sfa.flutter.BoxProfiles
 import io.nekohasekai.sfa.flutter.BoxQrScanner
 import io.nekohasekai.sfa.flutter.BoxWarp
 import io.nekohasekai.sfa.flutter.BoxBackups
+import io.nekohasekai.sfa.flutter.BoxCapture
+import io.nekohasekai.sfa.flutter.BoxScripts
+import io.nekohasekai.sfa.flutter.ScriptDebugProfile
+import io.nekohasekai.sfa.flutter.prepareProfileScript
+import io.nekohasekai.sfa.flutter.validateProfileScript
 import io.nekohasekai.sfa.flutter.BoxReports
 import io.nekohasekai.sfa.flutter.BoxRuleSets
 import io.nekohasekai.sfa.flutter.BoxSettings
@@ -126,6 +131,18 @@ class MiuixMainActivity :
             },
             validate = { target -> validateProfileRuleSetUpdate(target) },
         )
+    private val capture =
+        BoxCapture(
+            context = this,
+            serviceStatus = dashboardViewModel.serviceStatus,
+            pickDocument = { name, _ -> if (name != null) pickCreateDocument(name) else pickOpenDocument() },
+            openActivity = { intent -> startActivity(intent) },
+        )
+    private val scripts =
+        BoxScripts<ScriptDebugProfile>(
+            prepare = { request, created -> prepareProfileScript(request, CommandTarget.localSession(), created) },
+            validate = { target -> validateProfileScript(target) },
+        )
     private val backend =
         MiuixBackend(
             networkQuality = networkQualityViewModel,
@@ -140,6 +157,9 @@ class MiuixMainActivity :
             webdav = webdav,
             reports = reports,
             ruleSets = ruleSets,
+            capture = capture,
+            scripts = scripts,
+            profiles = profiles,
             pickCreateDocument = ::pickCreateDocument,
             pickOpenDocument = ::pickOpenDocument,
             patchSettings = ::patchSettings,
@@ -294,6 +314,8 @@ class MiuixMainActivity :
         warp.close()
         qrScanner.close()
         ruleSets.close()
+        scripts.close()
+        capture.close()
         super.onDestroy()
     }
 

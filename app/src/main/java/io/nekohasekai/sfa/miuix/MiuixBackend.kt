@@ -11,6 +11,10 @@ import io.nekohasekai.sfa.backend.tools.TailscalePingViewModel
 import io.nekohasekai.sfa.backend.tools.TailscaleStatusViewModel
 import io.nekohasekai.sfa.backend.usbip.USBIPStatusViewModel
 import io.nekohasekai.sfa.flutter.BoxBackups
+import io.nekohasekai.sfa.flutter.BoxCapture
+import io.nekohasekai.sfa.flutter.BoxProfiles
+import io.nekohasekai.sfa.flutter.BoxScripts
+import io.nekohasekai.sfa.flutter.ScriptDebugProfile
 import io.nekohasekai.sfa.flutter.BoxPreferences
 import io.nekohasekai.sfa.flutter.BoxReports
 import io.nekohasekai.sfa.flutter.BoxRuleSets
@@ -21,7 +25,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-/** Stage 3 backend handles shared by the tools and settings pages. */
+/** Backend handles shared by the tools, settings and capture pages. */
 internal class MiuixBackend(
     val networkQuality: NetworkQualityViewModel,
     val stun: STUNTestViewModel,
@@ -35,6 +39,9 @@ internal class MiuixBackend(
     val webdav: BoxWebDAV,
     val reports: BoxReports,
     val ruleSets: BoxRuleSets<RuleSetUpdateProfile>,
+    val capture: BoxCapture,
+    val scripts: BoxScripts<ScriptDebugProfile>,
+    val profiles: BoxProfiles,
     val pickCreateDocument: suspend (String) -> Uri?,
     val pickOpenDocument: suspend () -> Uri?,
     val patchSettings: suspend (Map<String, Any?>) -> Unit,

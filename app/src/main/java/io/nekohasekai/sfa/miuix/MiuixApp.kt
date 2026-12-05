@@ -154,6 +154,23 @@ internal fun MiuixApp(
                     ToolsDestination.Transfers -> ToolsDestination.Tailscale
                     is ToolsDestination.ReportDetail -> ToolsDestination.Reports(current.kind)
                     is ToolsDestination.ReportText -> ToolsDestination.ReportDetail(current.kind, current.id)
+                    is ToolsDestination.CaptureDetail -> ToolsDestination.CaptureRequests()
+                    is ToolsDestination.PausedMessage -> ToolsDestination.Breakpoints
+                    is ToolsDestination.ProcessingRule -> ToolsDestination.Processing
+                    is ToolsDestination.Replay -> ToolsDestination.CaptureDetail(current.id)
+                    is ToolsDestination.StreamInject -> ToolsDestination.CaptureRequests()
+                    ToolsDestination.Capture -> ToolsDestination.Home
+                    is ToolsDestination.CaptureRequests -> ToolsDestination.Capture
+                    ToolsDestination.CaptureDomains -> ToolsDestination.Capture
+                    ToolsDestination.CaptureCertificate -> ToolsDestination.Capture
+                    ToolsDestination.CaptureOptions -> ToolsDestination.Capture
+                    ToolsDestination.MitmConfig -> ToolsDestination.Capture
+                    ToolsDestination.Processing -> ToolsDestination.Capture
+                    ToolsDestination.ScriptStorage -> ToolsDestination.Capture
+                    ToolsDestination.Breakpoints -> ToolsDestination.Capture
+                    is ToolsDestination.Composer -> ToolsDestination.Capture
+                    ToolsDestination.Collection -> ToolsDestination.Capture
+                    ToolsDestination.Throttle -> ToolsDestination.Capture
                     else -> ToolsDestination.Home
                 }
         }
@@ -373,6 +390,87 @@ internal fun MiuixApp(
                                 )
                             is ToolsDestination.ReportText ->
                                 ReportTextPage(backend, current.kind, current.id, current.name)
+                            ToolsDestination.Capture ->
+                                CaptureHomePage(
+                                    backend = backend,
+                                    running = dashboardState.serviceStatus == Status.Started,
+                                    onOpen = { toolsDestination = it },
+                                )
+                            is ToolsDestination.CaptureRequests ->
+                                CaptureRequestsPage(
+                                    backend = backend,
+                                    running = dashboardState.serviceStatus == Status.Started,
+                                    initialQuery = current.query,
+                                    onOpenDetail = { toolsDestination = ToolsDestination.CaptureDetail(it) },
+                                    onOpenComposer = { toolsDestination = ToolsDestination.Composer() },
+                                )
+                            is ToolsDestination.CaptureDetail ->
+                                CaptureDetailPage(
+                                    backend = backend,
+                                    running = dashboardState.serviceStatus == Status.Started,
+                                    id = current.id,
+                                    onOpenDetail = { toolsDestination = ToolsDestination.CaptureDetail(it) },
+                                    onOpenReplay = { toolsDestination = ToolsDestination.Replay(it) },
+                                    onOpenInject = { streamId, direction, opcode, websocket ->
+                                        toolsDestination =
+                                            ToolsDestination.StreamInject(streamId, direction, opcode, websocket)
+                                    },
+                                )
+                            ToolsDestination.CaptureDomains ->
+                                CaptureDomainsPage(backend = backend) { host ->
+                                    toolsDestination = ToolsDestination.CaptureRequests(host)
+                                }
+                            ToolsDestination.CaptureCertificate -> CaptureCertificatePage(backend)
+                            ToolsDestination.CaptureOptions -> CaptureOptionsPage(backend)
+                            ToolsDestination.MitmConfig -> MitmConfigPage(backend)
+                            ToolsDestination.Processing ->
+                                ProcessingPage(backend = backend) { section, kind, index ->
+                                    toolsDestination = ToolsDestination.ProcessingRule(section, kind, index)
+                                }
+                            is ToolsDestination.ProcessingRule ->
+                                ProcessingRulePage(
+                                    backend = backend,
+                                    running = dashboardState.serviceStatus == Status.Started,
+                                    section = current.section,
+                                    kind = current.kind,
+                                    index = current.index,
+                                )
+                            ToolsDestination.ScriptStorage -> ScriptStoragePage(backend)
+                            ToolsDestination.Breakpoints ->
+                                BreakpointsPage(backend = backend) { toolsDestination = ToolsDestination.PausedMessage(it) }
+                            is ToolsDestination.PausedMessage ->
+                                PausedMessagePage(
+                                    backend = backend,
+                                    id = current.id,
+                                    onResolved = { toolsDestination = ToolsDestination.Breakpoints },
+                                )
+                            is ToolsDestination.Composer ->
+                                ComposerPage(
+                                    backend = backend,
+                                    running = dashboardState.serviceStatus == Status.Started,
+                                    templateId = current.templateId,
+                                    onSent = { toolsDestination = ToolsDestination.CaptureDetail(it) },
+                                )
+                            is ToolsDestination.Replay ->
+                                ReplayPage(
+                                    backend = backend,
+                                    running = dashboardState.serviceStatus == Status.Started,
+                                    id = current.id,
+                                    onSent = { toolsDestination = ToolsDestination.CaptureDetail(it) },
+                                )
+                            is ToolsDestination.StreamInject ->
+                                StreamInjectPage(
+                                    backend = backend,
+                                    running = dashboardState.serviceStatus == Status.Started,
+                                    streamId = current.streamId,
+                                    direction = current.direction,
+                                    opcode = current.opcode,
+                                    websocket = current.websocket,
+                                    onSent = { toolsDestination = ToolsDestination.CaptureRequests() },
+                                )
+                            ToolsDestination.Collection ->
+                                CollectionPage(backend = backend) { toolsDestination = ToolsDestination.Composer(it) }
+                            ToolsDestination.Throttle -> ThrottlePage(backend)
                         }
                     else ->
                         when (settingsDestination) {

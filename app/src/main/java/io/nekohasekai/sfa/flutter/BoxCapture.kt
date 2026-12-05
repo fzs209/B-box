@@ -1,6 +1,8 @@
 package io.nekohasekai.sfa.flutter
 
+import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings as AndroidSettings
 import android.security.KeyChain
@@ -16,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -26,12 +29,24 @@ import java.io.Closeable
 import java.util.UUID
 
 /** Local routed HTTP recording and opt-in TLS interception. */
-internal class BoxCapture(private val activity: BoxHost) : Closeable {
-    private val directory = File(activity.noBackupFilesDir, "http-debug")
+internal class BoxCapture(
+    private val context: Context,
+    private val serviceStatus: StateFlow<Status>,
+    private val pickDocument: suspend (String?, String) -> Uri?,
+    private val openActivity: suspend (Intent) -> Unit,
+) : Closeable {
+    constructor(activity: BoxHost) : this(
+        activity,
+        activity.serviceStatus,
+        { name, mimeType -> activity.pickDocument(name, mimeType) },
+        { intent -> activity.openActivity(intent) },
+    )
+
+    private val directory = File(context.noBackupFilesDir, "http-debug")
     private val captures = File(directory, "captures")
     private val settings = CaptureSettings(directory)
-    private val certificate = MitmCertificate(activity)
-    private val bodyReaders = CaptureBodyReaders(File(activity.cacheDir, "capture-body-views"))
+    private val certificate = MitmCertificate(context)
+    private val bodyReaders = CaptureBodyReaders(File(context.cacheDir, "capture-body-views"))
     private val injectTasks = CaptureInjectTasks()
     private val replayTasks = CaptureReplayTasks()
     private val breakpointBridge = CaptureBreakpointBridge(store = CaptureBreakpointStore(directory))
@@ -199,7 +214,7 @@ internal class BoxCapture(private val activity: BoxHost) : Closeable {
     private suspend fun replay(args: Map<String, Any?>): Any? {
         val id = args["id"] as? String ?: error("Missing request ID")
         val options = args["options"]?.let { it as? Map<*, *> ?: error("Invalid replay options") } ?: emptyMap<Any?, Any?>()
-        require(activity.serviceStatus.value == Status.Started) { "Start the local service before replaying a request" }
+        require(serviceStatus.value == Status.Started) { "Start the local service before replaying a request" }
         val session = CommandTarget.localSession()
         withContext(Dispatchers.IO) {
             CommandTarget.requireLocalSession(session)
@@ -213,7 +228,7 @@ internal class BoxCapture(private val activity: BoxHost) : Closeable {
     /** Sends a standalone composed request through the running service instance. */
     private suspend fun compose(args: Map<String, Any?>): Any? {
         val options = args["options"]?.let { it as? Map<*, *> ?: error("Invalid compose options") } ?: emptyMap<Any?, Any?>()
-        require(activity.serviceStatus.value == Status.Started) { "Start the local service before sending a request" }
+        require(serviceStatus.value == Status.Started) { "Start the local service before sending a request" }
         val session = CommandTarget.localSession()
         withContext(Dispatchers.IO) {
             CommandTarget.requireLocalSession(session)
@@ -277,12 +292,12 @@ internal class BoxCapture(private val activity: BoxHost) : Closeable {
 
     private suspend fun start(onStarted: () -> Unit): Map<String, Any?> {
         require(!status().optBoolean("active")) { "Capture is already running" }
-        require(activity.serviceStatus.value == Status.Started) { "Start the local service before capturing requests" }
+        require(serviceStatus.value == Status.Started) { "Start the local service before capturing requests" }
         val running = BoxService.dashboardConfig.value ?: error("Local service is not running")
         val value = settings.config()
         return ProfileContent.mutex.withLock {
             requireLocal()
-            require(activity.serviceStatus.value == Status.Started &&
+            require(serviceStatus.value == Status.Started &&
                 running.profileId == Settings.selectedProfile &&
                 running === BoxService.dashboardConfig.value && running.server === BoxService.dashboardServer) {
                 "Local service changed; start capture again"
@@ -310,7 +325,7 @@ internal class BoxCapture(private val activity: BoxHost) : Closeable {
             val intent = if (Build.VERSION.SDK_INT >= 30) Intent(AndroidSettings.ACTION_SECURITY_SETTINGS)
                 else KeyChain.createInstallIntent().putExtra(KeyChain.EXTRA_CERTIFICATE, ca.encoded)
                     .putExtra(KeyChain.EXTRA_NAME, ca.subjectX500Principal.name)
-            activity.openActivity(intent)
+            openActivity(intent)
         }
         true // Only confirms that settings opened, never that trust was granted.
     }
@@ -320,12 +335,12 @@ internal class BoxCapture(private val activity: BoxHost) : Closeable {
         val ca = mutex.withLock { withContext(Dispatchers.IO) { requireLocal(); certificate.publicCertificate(revision) } }
         val module = method == "capture.ca.module"
         val name = "B-box-MITM-${MitmCertificate.fingerprint(ca).take(12)}" + if (module) ".zip" else ".crt"
-        val destination = activity.pickDocument(name) ?: return false
+        val destination = pickDocument(name, "*/*") ?: return false
         return mutex.withLock { withContext(Dispatchers.IO) {
             requireLocal()
             certificate.publicCertificate(revision)
-            activity.contentResolver.openOutputStream(destination, "wt")?.use { output ->
-                if (module) MitmCertificateModule.write(activity, output, ca)
+            context.contentResolver.openOutputStream(destination, "wt")?.use { output ->
+                if (module) MitmCertificateModule.write(context, output, ca)
                 else output.write(MitmCertificate.pem(ca).toByteArray(Charsets.US_ASCII))
             } ?: error("Unable to export MITM certificate")
             true
@@ -349,7 +364,7 @@ internal class BoxCapture(private val activity: BoxHost) : Closeable {
                 Libbox.selectUICaptureHAR(JSONObject(query).toString())
             } }
         } else null
-        val destination = activity.pickDocument(name) ?: return false
+        val destination = pickDocument(name, "*/*") ?: return false
         requireLocal()
         return mutex.withLock { withContext(Dispatchers.IO) {
             requireLocal()
@@ -371,7 +386,7 @@ internal class BoxCapture(private val activity: BoxHost) : Closeable {
                     }
                     else -> Libbox.exportUICaptureHAR(file.absolutePath, (args["query"] as? String).orEmpty())
                 }
-                activity.contentResolver.openOutputStream(destination, "wt")?.use { output ->
+                context.contentResolver.openOutputStream(destination, "wt")?.use { output ->
                     file.inputStream().use { it.copyTo(output) }
                 } ?: error("Unable to export capture")
                 true
@@ -380,11 +395,11 @@ internal class BoxCapture(private val activity: BoxHost) : Closeable {
     }
 
     private suspend fun importHar(): Map<String, Any?>? {
-        val source = activity.pickDocument(mimeType = "*/*") ?: return null
+        val source = pickDocument(null, "*/*") ?: return null
         requireLocal()
         return mutex.withLock {
             val resultJson = harImportBridge.importStream(directory, captures) {
-                activity.contentResolver.openInputStream(source)
+                context.contentResolver.openInputStream(source)
             }
             jsonObject(JSONObject(resultJson))
         }
