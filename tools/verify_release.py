@@ -9,7 +9,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 
-APPLICATION_ID = 'io.ericlee.bfa'
+APPLICATION_ID = 'io.fzs209.bbox'
 RELEASE_DIRECTORY = Path('app/build/outputs/apk/other/release')
 METADATA_NAME = 'B-box-version-metadata.json'
 
@@ -140,7 +140,7 @@ def verify_apk(path, properties):
     if launcher.get('name') != 'io.nekohasekai.sfa.compose.MainActivity':
         raise SystemExit(f'Unexpected launcher activity: {launcher.get("name")!r}')
     labels = dict(re.findall(r"^(application-label(?:-[^:]+)?):'(.*)'$", badging, re.MULTILINE))
-    if 'application-label' not in labels or any(label != 'B-box' for label in labels.values()):
+    if 'application-label' not in labels or any(label != 'B-box-Test' for label in labels.values()):
         raise SystemExit(f'Unexpected application labels: {labels}')
     print(f'Verified ARM64 APK identity, minimum SDK 24 and {len(labels)} application labels: {path}')
     subprocess.run([str(aapt2.with_name('apksigner')), 'verify', '--verbose', str(path)], check=True)
