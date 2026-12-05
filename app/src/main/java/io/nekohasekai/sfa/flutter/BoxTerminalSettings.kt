@@ -13,7 +13,11 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 
-internal class BoxTerminalSettings(private val activity: BoxHost) {
+internal class BoxTerminalSettings(
+    private val context: android.content.Context,
+    private val pickDocument: suspend () -> android.net.Uri? = { null },
+    private val readDocument: (android.net.Uri) -> Pair<String, ByteArray> = { error("Document reading is unavailable") },
+) {
     fun snapshot(): Map<String, Any?> = mapOf(
         "lightTheme" to Settings.tailscaleSSHLightTheme, "darkTheme" to Settings.tailscaleSSHDarkTheme,
         "lightConfig" to Settings.tailscaleSSHLightConfig, "darkConfig" to Settings.tailscaleSSHDarkConfig,
@@ -38,7 +42,7 @@ internal class BoxTerminalSettings(private val activity: BoxHost) {
         require(value.keys.containsAll(required) && (value.keys - required - "font").isEmpty()) { "Invalid terminal backup" }
         for (key in listOf("lightTheme", "darkTheme")) {
             val name = value[key] as? String ?: error("Invalid terminal theme")
-            require(name.isEmpty() || name in GhosttyThemeStore.listThemes(activity, key == "darkTheme")) { "Unknown Ghostty theme" }
+            require(name.isEmpty() || name in GhosttyThemeStore.listThemes(context, key == "darkTheme")) { "Unknown Ghostty theme" }
         }
         for (key in listOf("lightConfig", "darkConfig")) require(value[key] is String) { "Invalid terminal configuration" }
         require(value["fontFollowTheme"] is Boolean && value["fontFamily"] is String) { "Invalid terminal font options" }
@@ -66,7 +70,7 @@ internal class BoxTerminalSettings(private val activity: BoxHost) {
             if (font != null) {
                 val name = font["name"] as String
                 val extension = name.substringAfterLast('.').lowercase()
-                fontFile = File(File(activity.filesDir, "fonts").apply { mkdirs() },
+                fontFile = File(File(context.filesDir, "fonts").apply { mkdirs() },
                     "${name.substringBeforeLast('.').take(40)}-${UUID.randomUUID().toString().take(8)}.$extension")
                 fontFile.writeBytes(fontBytes(font))
                 require(GhosttyFontStore.loadTypeface(fontFile.path) != null) { "Invalid font file" }
@@ -102,22 +106,22 @@ internal class BoxTerminalSettings(private val activity: BoxHost) {
         when (method) {
             "terminal.settings" -> return snapshot()
             "terminal.themes" -> return withContext(Dispatchers.IO) {
-                GhosttyThemeStore.listThemes(activity, args["dark"] == true).map { name ->
-                    mapOf("name" to name) + themeWire(GhosttyThemeStore.loadTheme(activity, name))
+                GhosttyThemeStore.listThemes(context, args["dark"] == true).map { name ->
+                    mapOf("name" to name) + themeWire(GhosttyThemeStore.loadTheme(context, name))
                 }
             }
             "terminal.fonts" -> return withContext(Dispatchers.IO) {
                 mapOf("system" to listOf("monospace", "Droid Sans Mono", "Courier New", "Courier"),
-                    "imported" to GhosttyFontStore.listImportedFonts(activity).map { mapOf("name" to it.name, "path" to it.path) })
+                    "imported" to GhosttyFontStore.listImportedFonts(context).map { mapOf("name" to it.name, "path" to it.path) })
             }
             "terminal.importFont" -> {
-                val uri = activity.pickDocument() ?: return null
+                val uri = pickDocument() ?: return null
                 return withContext(Dispatchers.IO) {
-                    val (name, bytes) = activity.readDocument(uri)
+                    val (name, bytes) = readDocument(uri)
                     val extension = name.substringAfterLast('.', "").lowercase()
                     require(extension in setOf("ttf", "otf", "ttc", "otc")) { "Select a TTF, OTF, TTC or OTC font" }
                     val safeName = name.substringBeforeLast('.').replace(Regex("[^\\p{L}\\p{N} ._-]"), "_").take(80).ifBlank { "Font" }
-                    val file = File(File(activity.filesDir, "fonts").apply { mkdirs() }, "$safeName-${UUID.randomUUID().toString().take(8)}.$extension")
+                    val file = File(File(context.filesDir, "fonts").apply { mkdirs() }, "$safeName-${UUID.randomUUID().toString().take(8)}.$extension")
                     try {
                         file.writeBytes(bytes)
                         require(GhosttyFontStore.loadTypeface(file.path) != null) { "Invalid font file" }
@@ -127,7 +131,7 @@ internal class BoxTerminalSettings(private val activity: BoxHost) {
                 }
             }
             "terminal.deleteFont" -> withContext(Dispatchers.IO) {
-                val font = GhosttyFontStore.listImportedFonts(activity).firstOrNull { it.path == args["path"] } ?: error("Font no longer exists")
+                val font = GhosttyFontStore.listImportedFonts(context).firstOrNull { it.path == args["path"] } ?: error("Font no longer exists")
                 val selected = Settings.tailscaleSSHCustomFontPath == font.path
                 if (selected) save(mapOf("fontPath" to ""))
                 try {
@@ -146,7 +150,7 @@ internal class BoxTerminalSettings(private val activity: BoxHost) {
                     "lightTheme", "darkTheme" -> {
                         val name = value as? String ?: error("Invalid theme")
                         val dark = args["key"] == "darkTheme"
-                        require(name.isEmpty() || withContext(Dispatchers.IO) { name in GhosttyThemeStore.listThemes(activity, dark) }) { "Unknown Ghostty theme" }
+                        require(name.isEmpty() || withContext(Dispatchers.IO) { name in GhosttyThemeStore.listThemes(context, dark) }) { "Unknown Ghostty theme" }
                         mapOf(key to name)
                     }
                     "lightConfig", "darkConfig" -> {
@@ -165,7 +169,7 @@ internal class BoxTerminalSettings(private val activity: BoxHost) {
                     }
                     "fontPath" -> {
                         val path = value as? String ?: error("Invalid font")
-                        require(withContext(Dispatchers.IO) { GhosttyFontStore.listImportedFonts(activity).any { it.path == path } }) { "Unknown imported font" }
+                        require(withContext(Dispatchers.IO) { GhosttyFontStore.listImportedFonts(context).any { it.path == path } }) { "Unknown imported font" }
                         mapOf(key to path, "fontFamily" to "", "fontFollowTheme" to false)
                     }
                     else -> error("Unknown terminal setting")

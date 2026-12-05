@@ -14,7 +14,10 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Date
 
-internal class BoxReports(private val activity: BoxHost) {
+internal class BoxReports(
+    private val context: android.content.Context,
+    private val pickDocument: suspend (String) -> android.net.Uri?,
+) {
     private val sources: Map<String, Source<*, *>> = mapOf(
         "crash" to Source<CrashReport, CrashReportFile>(
             refresh = CrashReportManager::refresh,
@@ -62,9 +65,9 @@ internal class BoxReports(private val activity: BoxHost) {
     }
 
     private suspend fun save(file: File): Boolean {
-        val destination = activity.pickDocument(file.name) ?: return false
+        val destination = pickDocument(file.name) ?: return false
         withContext(Dispatchers.IO) {
-            activity.contentResolver.openOutputStream(destination, "wt")?.use { output -> file.inputStream().use { it.copyTo(output) } }
+            context.contentResolver.openOutputStream(destination, "wt")?.use { output -> file.inputStream().use { it.copyTo(output) } }
                 ?: error("Unable to save report")
         }
         return true

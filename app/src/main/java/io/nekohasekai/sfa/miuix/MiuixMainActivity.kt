@@ -15,6 +15,14 @@ import io.nekohasekai.sfa.backend.connections.ConnectionsViewModel
 import io.nekohasekai.sfa.backend.dashboard.DashboardViewModel
 import io.nekohasekai.sfa.backend.dashboard.groups.GroupsViewModel
 import io.nekohasekai.sfa.backend.log.LogViewModel
+import io.nekohasekai.sfa.backend.tools.NetworkQualityViewModel
+import io.nekohasekai.sfa.backend.tools.OpenConnectStatusViewModel
+import io.nekohasekai.sfa.backend.tools.OpenVPNStatusViewModel
+import io.nekohasekai.sfa.backend.tools.STUNTestViewModel
+import io.nekohasekai.sfa.backend.tools.TaildropViewModel
+import io.nekohasekai.sfa.backend.tools.TailscalePingViewModel
+import io.nekohasekai.sfa.backend.tools.TailscaleStatusViewModel
+import io.nekohasekai.sfa.backend.usbip.USBIPStatusViewModel
 import io.nekohasekai.sfa.bg.BoxService
 import io.nekohasekai.sfa.bg.ServiceConnection
 import io.nekohasekai.sfa.bg.ServiceNotification
@@ -27,7 +35,23 @@ import io.nekohasekai.sfa.flutter.BoxNodeSubscriptions
 import io.nekohasekai.sfa.flutter.BoxProfiles
 import io.nekohasekai.sfa.flutter.BoxQrScanner
 import io.nekohasekai.sfa.flutter.BoxWarp
+import io.nekohasekai.sfa.flutter.BoxBackups
+import io.nekohasekai.sfa.flutter.BoxReports
+import io.nekohasekai.sfa.flutter.BoxRuleSets
+import io.nekohasekai.sfa.flutter.BoxSettings
 import io.nekohasekai.sfa.flutter.BoxWarpProfiles
+import io.nekohasekai.sfa.flutter.BoxWebDAV
+import io.nekohasekai.sfa.flutter.RuleSetUpdateProfile
+import io.nekohasekai.sfa.flutter.ServiceSettingsChange
+import io.nekohasekai.sfa.flutter.prepareProfileRuleSetUpdate
+import io.nekohasekai.sfa.flutter.validateProfileRuleSetUpdate
+import io.nekohasekai.sfa.utils.CommandTarget
+import io.nekohasekai.sfa.vendor.PackageQueryManager
+import io.nekohasekai.sfa.vendor.PerAppProxyScanner
+import android.net.Uri
+import android.os.PowerManager
+import io.nekohasekai.sfa.Application
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -51,17 +75,17 @@ class MiuixMainActivity :
 
     private val profiles =
         BoxProfiles(beforeApply = { ProfileContent.requireStableService(dashboardViewModel.serviceStatus.value) }) { recover ->
-            withContext(Dispatchers.Main) { applyProfile(recover) }
+            withContext(Dispatchers.Main) { applyProfile(recover = recover) }
         }
 
     private val subscriptions =
         BoxNodeSubscriptions(beforeApply = { ProfileContent.requireStableService(dashboardViewModel.serviceStatus.value) }) { recover ->
-            withContext(Dispatchers.Main) { applyProfile(recover) }
+            withContext(Dispatchers.Main) { applyProfile(recover = recover) }
         }
 
     private val warpProfiles =
         BoxWarpProfiles(beforeApply = { ProfileContent.requireStableService(dashboardViewModel.serviceStatus.value) }) { recover ->
-            withContext(Dispatchers.Main) { applyProfile(recover) }
+            withContext(Dispatchers.Main) { applyProfile(recover = recover) }
         }
 
     private val warp =
@@ -71,6 +95,148 @@ class MiuixMainActivity :
         )
 
     private val qrScanner = BoxQrScanner(profiles::decode)
+
+    private val networkQualityViewModel: NetworkQualityViewModel by viewModels()
+    private val stunViewModel: STUNTestViewModel by viewModels()
+    private val tailscaleViewModel: TailscaleStatusViewModel by viewModels()
+    private val tailscalePingViewModel: TailscalePingViewModel by viewModels()
+    private val taildropViewModel: TaildropViewModel by viewModels()
+    private val openVpnViewModel: OpenVPNStatusViewModel by viewModels()
+    private val openConnectViewModel: OpenConnectStatusViewModel by viewModels()
+    private val usbipViewModel: USBIPStatusViewModel by viewModels()
+
+    private val webdav = BoxWebDAV(this)
+    private val backups =
+        BoxBackups(
+            this,
+            dashboardViewModel.serviceStatus,
+            ::settingsSnapshot,
+            ::patchSettings,
+            { restart, recover -> withContext(Dispatchers.Main) { applyProfile(restart = restart, recover = recover) } },
+            publish = {},
+            emit = { _, _ -> },
+            webdav = webdav,
+        )
+    private val reports = BoxReports(this) { name -> pickCreateDocument(name) }
+    private val ruleSets =
+        BoxRuleSets<RuleSetUpdateProfile>(
+            prepare = { request, created ->
+                val session = CommandTarget.localSession()
+                prepareProfileRuleSetUpdate(request, session, created)
+            },
+            validate = { target -> validateProfileRuleSetUpdate(target) },
+        )
+    private val backend =
+        MiuixBackend(
+            networkQuality = networkQualityViewModel,
+            stun = stunViewModel,
+            tailscale = tailscaleViewModel,
+            ping = tailscalePingViewModel,
+            taildrop = taildropViewModel,
+            openVpn = openVpnViewModel,
+            openConnect = openConnectViewModel,
+            usbip = usbipViewModel,
+            backups = backups,
+            webdav = webdav,
+            reports = reports,
+            ruleSets = ruleSets,
+            pickCreateDocument = ::pickCreateDocument,
+            pickOpenDocument = ::pickOpenDocument,
+            patchSettings = ::patchSettings,
+            setServiceSetting = ::setServiceSetting,
+            settingsSnapshot = ::settingsSnapshot,
+        )
+
+    private var pendingCreate: CompletableDeferred<Uri?>? = null
+    private var pendingOpen: CompletableDeferred<Uri?>? = null
+
+    private val createDocumentLauncher =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
+            pendingCreate?.complete(uri)
+            pendingCreate = null
+        }
+
+    private val openDocumentLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            pendingOpen?.complete(uri)
+            pendingOpen = null
+        }
+
+    private suspend fun pickCreateDocument(name: String): Uri? {
+        check(pendingCreate == null) { "A document picker is already open" }
+        val deferred = CompletableDeferred<Uri?>()
+        pendingCreate = deferred
+        createDocumentLauncher.launch(name)
+        return deferred.await()
+    }
+
+    private suspend fun pickOpenDocument(): Uri? {
+        check(pendingOpen == null) { "A document picker is already open" }
+        val deferred = CompletableDeferred<Uri?>()
+        pendingOpen = deferred
+        openDocumentLauncher.launch(arrayOf("*/*"))
+        return deferred.await()
+    }
+
+    private fun settingsSnapshot(): Map<String, Any?> = mapOf(
+        "perAppEnabled" to Settings.perAppProxyEnabled,
+        "perAppMode" to Settings.perAppProxyMode,
+        "perAppList" to Settings.perAppProxyList.toList(),
+        "perAppManaged" to Settings.perAppProxyManagedMode,
+        "perAppManagedList" to Settings.perAppProxyManagedList.toList(),
+        "allowBypass" to Settings.allowBypass,
+        "autoRedirect" to Settings.autoRedirect,
+        "dynamicNotification" to Settings.dynamicNotification,
+        "disableDeprecatedWarnings" to Settings.disableDeprecatedWarnings,
+        "oomKillerEnabled" to Settings.oomKillerEnabled,
+        "oomKillerDisabled" to Settings.oomKillerDisabled,
+        "oomMemoryLimitMB" to Settings.oomMemoryLimitMB,
+        "powerReportEnabled" to Settings.powerReportEnabled,
+        "queryMode" to Settings.perAppProxyPackageQueryMode,
+        "batteryExempt" to (getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName) == true),
+    )
+
+    private suspend fun patchSettings(values: Map<String, Any?>) {
+        BoxSettings.validate(values)
+        val managed = values["perAppManaged"] as? Boolean ?: Settings.perAppProxyManagedMode
+        val enabled = values["perAppEnabled"] as? Boolean ?: Settings.perAppProxyEnabled
+        val queryMode = values["queryMode"] as? String ?: Settings.perAppProxyPackageQueryMode
+        val managedApps =
+            if (managed && enabled && values.keys.any { it in setOf("perAppManaged", "perAppEnabled", "queryMode") }) {
+                PerAppProxyScanner.scanAllChinaApps(queryMode)
+            } else {
+                null
+            }
+        Settings.dataStore.putBatchConfirmed(BoxSettings.entities(values, managedApps))
+        PackageQueryManager.refreshQueryMode()
+        withContext(Dispatchers.IO) {
+            Application.application.reloadSetupOptions()
+        }
+    }
+
+    /** Mirrors BoxBridge.saveSettings: auto-restart keys restart a running local service. */
+    private suspend fun setServiceSetting(key: String, value: Any?, autoRestart: Boolean) {
+        val values = mapOf(key to value)
+        if (!autoRestart) {
+            patchSettings(values)
+            return
+        }
+        require(key in setOf("allowBypass", "autoRedirect", "dynamicNotification")) {
+            "Invalid automatic service restart setting"
+        }
+        require(dashboardViewModel.serviceStatus.value in setOf(Status.Started, Status.Stopped)) {
+            "Wait for the service to finish starting or stopping"
+        }
+        val previous = mapOf(key to settingsSnapshot()[key])
+        if (previous == values) return
+        if (dashboardViewModel.serviceStatus.value != Status.Started) {
+            patchSettings(values)
+            return
+        }
+        ServiceSettingsChange.apply(previous, values, ::patchSettings) { recover ->
+            applyProfile(restart = true, recover = recover)
+        }
+    }
 
     private var notificationPermissionRequested = false
     private var startAfterNotificationPermission = false
@@ -106,6 +272,7 @@ class MiuixMainActivity :
                 subscriptions = subscriptions,
                 warp = warp,
                 qrScanner = qrScanner,
+                backend = backend,
                 startError = startError,
                 onStart = ::requestStart,
                 onStop = { BoxService.stop() },
@@ -126,6 +293,7 @@ class MiuixMainActivity :
     override fun onDestroy() {
         warp.close()
         qrScanner.close()
+        ruleSets.close()
         super.onDestroy()
     }
 
@@ -141,7 +309,7 @@ class MiuixMainActivity :
     }
 
     /** Mirrors BoxHost.applyProfile: reload in place, or restart when the service mode changed. */
-    private suspend fun applyProfile(recover: Boolean) {
+    private suspend fun applyProfile(restart: Boolean = false, recover: Boolean = false) {
         if (!recover && dashboardViewModel.serviceStatus.value in setOf(Status.Starting, Status.Stopping)) {
             withTimeout(15_000) { dashboardViewModel.serviceStatus.first { it == Status.Started || it == Status.Stopped } }
         }
@@ -151,7 +319,7 @@ class MiuixMainActivity :
             withTimeout(15_000) { dashboardViewModel.serviceStatus.first { it == Status.Stopped } }
             return
         }
-        if (!recover && dashboardViewModel.serviceStatus.value == Status.Started &&
+        if (!restart && !recover && dashboardViewModel.serviceStatus.value == Status.Started &&
             Settings.detectServiceMode() == Settings.serviceMode
         ) {
             withContext(Dispatchers.IO) { Libbox.newStandaloneCommandClient().serviceReload() }

@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +18,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.nekohasekai.sfa.backend.connections.ConnectionsViewModel
@@ -109,17 +112,51 @@ internal fun MiuixApp(
     subscriptions: BoxNodeSubscriptions,
     warp: BoxWarp,
     qrScanner: BoxQrScanner,
+    backend: MiuixBackend,
     startError: StateFlow<String?>,
     onStart: () -> Unit,
     onStop: () -> Unit,
 ) {
-    val controller = remember { ThemeController(ColorSchemeMode.System) }
+    val context = LocalContext.current
+    val themeScope = rememberCoroutineScope()
+    var themeName by remember { mutableStateOf(readUiPreferences(context)["theme"] as? String ?: "system") }
+    val controller =
+        remember(themeName) {
+            ThemeController(
+                when (themeName) {
+                    "light" -> ColorSchemeMode.Light
+                    "dark" -> ColorSchemeMode.Dark
+                    else -> ColorSchemeMode.System
+                },
+            )
+        }
     MiuixTheme(controller = controller) {
         var selectedTab by remember { mutableIntStateOf(0) }
         var subPage by remember { mutableStateOf(DashboardSubPage.None) }
         var profileSubPage by remember { mutableStateOf<ProfileSubPage>(ProfileSubPage.None) }
+        var toolsDestination by remember { mutableStateOf<ToolsDestination>(ToolsDestination.Home) }
+        var settingsDestination by remember { mutableStateOf<SettingsDestination>(SettingsDestination.Home) }
+        val dashboardState by dashboardViewModel.uiState.collectAsStateWithLifecycle()
+        val groupsState by groupsViewModel.uiState.collectAsStateWithLifecycle()
+        val outboundTags =
+            remember(groupsState.groups) {
+                groupsState.groups.flatMap { group -> listOf(group.tag) + group.items.map { it.tag } }.distinct()
+            }
         val inSubPage = selectedTab == 0 && subPage != DashboardSubPage.None
         val inProfileSubPage = selectedTab == 1 && profileSubPage != ProfileSubPage.None
+        val inToolsSubPage = selectedTab == 2 && toolsDestination != ToolsDestination.Home
+        val inSettingsSubPage = selectedTab == 3 && settingsDestination != SettingsDestination.Home
+        fun toolsBack() {
+            toolsDestination =
+                when (val current = toolsDestination) {
+                    is ToolsDestination.Peer -> ToolsDestination.Tailscale
+                    is ToolsDestination.Inbox -> ToolsDestination.Tailscale
+                    ToolsDestination.Transfers -> ToolsDestination.Tailscale
+                    is ToolsDestination.ReportDetail -> ToolsDestination.Reports(current.kind)
+                    is ToolsDestination.ReportText -> ToolsDestination.ReportDetail(current.kind, current.id)
+                    else -> ToolsDestination.Home
+                }
+        }
         fun profileBack() {
             profileSubPage =
                 when (val current = profileSubPage) {
@@ -128,8 +165,34 @@ internal fun MiuixApp(
                     else -> ProfileSubPage.None
                 }
         }
+        LaunchedEffect(dashboardState.serviceStatus) {
+            if (dashboardState.serviceStatus == Status.Started) {
+                backend.tailscale.subscribe()
+                backend.openVpn.subscribe()
+                backend.openConnect.subscribe()
+                backend.usbip.subscribe()
+            } else {
+                backend.tailscale.cancel()
+                backend.openVpn.cancel()
+                backend.openConnect.cancel()
+                backend.usbip.cancel()
+                backend.networkQuality.onVpnDisconnected()
+                backend.stun.onVpnDisconnected()
+                backend.ping.stopPing()
+            }
+        }
+        DisposableEffect(Unit) {
+            onDispose {
+                backend.tailscale.cancel()
+                backend.openVpn.cancel()
+                backend.openConnect.cancel()
+                backend.usbip.cancel()
+            }
+        }
         BackHandler(enabled = inSubPage) { subPage = DashboardSubPage.None }
         BackHandler(enabled = inProfileSubPage) { profileBack() }
+        BackHandler(enabled = inToolsSubPage) { toolsBack() }
+        BackHandler(enabled = inSettingsSubPage) { settingsDestination = SettingsDestination.Home }
         Scaffold(
             topBar = {
                 SmallTopAppBar(
@@ -137,6 +200,8 @@ internal fun MiuixApp(
                         when {
                             inSubPage -> subPage.title
                             inProfileSubPage -> profileSubPage.title
+                            inToolsSubPage -> toolsDestination.title
+                            inSettingsSubPage -> settingsDestination.title
                             else -> miuixTabs[selectedTab].title
                         },
                     navigationIcon = {
@@ -146,6 +211,14 @@ internal fun MiuixApp(
                             }
                         } else if (inProfileSubPage) {
                             IconButton(onClick = { profileBack() }) {
+                                Icon(imageVector = MiuixIcons.Back, contentDescription = "返回")
+                            }
+                        } else if (inToolsSubPage) {
+                            IconButton(onClick = { toolsBack() }) {
+                                Icon(imageVector = MiuixIcons.Back, contentDescription = "返回")
+                            }
+                        } else if (inSettingsSubPage) {
+                            IconButton(onClick = { settingsDestination = SettingsDestination.Home }) {
                                 Icon(imageVector = MiuixIcons.Back, contentDescription = "返回")
                             }
                         }
@@ -161,6 +234,8 @@ internal fun MiuixApp(
                                 selectedTab = index
                                 if (index != 0) subPage = DashboardSubPage.None
                                 if (index != 1) profileSubPage = ProfileSubPage.None
+                                if (index != 2) toolsDestination = ToolsDestination.Home
+                                if (index != 3) settingsDestination = SettingsDestination.Home
                             },
                             icon = tab.icon,
                             label = tab.title,
@@ -224,7 +299,108 @@ internal fun MiuixApp(
                                     onImported = { profileSubPage = ProfileSubPage.None },
                                 )
                         }
-                    else -> PlaceholderPage(miuixTabs[selectedTab].title)
+                    2 ->
+                        when (val current = toolsDestination) {
+                            ToolsDestination.Home ->
+                                ToolsHomePage(
+                                    backend = backend,
+                                    serviceStatus = dashboardState.serviceStatus,
+                                    onOpen = { toolsDestination = it },
+                                )
+                            ToolsDestination.Quality ->
+                                NetworkQualityPage(
+                                    backend = backend,
+                                    running = dashboardState.serviceStatus == Status.Started,
+                                    outboundTags = outboundTags,
+                                )
+                            ToolsDestination.Stun ->
+                                StunPage(
+                                    backend = backend,
+                                    running = dashboardState.serviceStatus == Status.Started,
+                                    outboundTags = outboundTags,
+                                )
+                            ToolsDestination.Dns -> DnsLookupPage(dashboardState.serviceStatus)
+                            ToolsDestination.Probe ->
+                                EndpointProbePage(dashboardState.serviceStatus, outboundTags)
+                            ToolsDestination.RouteMatch -> RouteMatchPage(dashboardState.serviceStatus)
+                            ToolsDestination.Tailscale ->
+                                TailscalePage(
+                                    backend = backend,
+                                    onOpenPeer = { endpoint, peerId ->
+                                        toolsDestination = ToolsDestination.Peer(endpoint, peerId)
+                                    },
+                                    onOpenInbox = { toolsDestination = ToolsDestination.Inbox(it) },
+                                    onOpenTransfers = { toolsDestination = ToolsDestination.Transfers },
+                                )
+                            is ToolsDestination.Peer ->
+                                TailscalePeerPage(
+                                    backend = backend,
+                                    endpointTag = current.endpoint,
+                                    peerId = current.peerId,
+                                    onOpenTransfers = { toolsDestination = ToolsDestination.Transfers },
+                                )
+                            is ToolsDestination.Inbox -> TaildropInboxPage(backend, current.endpoint)
+                            ToolsDestination.Transfers -> TransfersPage()
+                            ToolsDestination.OpenVpn -> OpenVpnPage(backend)
+                            ToolsDestination.OpenConnect -> OpenConnectPage(backend)
+                            ToolsDestination.Usbip ->
+                                UsbipPage(
+                                    backend = backend,
+                                    running = dashboardState.serviceStatus == Status.Started,
+                                )
+                            ToolsDestination.RuleSets ->
+                                RuleSetsPage(
+                                    backend = backend,
+                                    profiles = profiles,
+                                    running = dashboardState.serviceStatus == Status.Started,
+                                )
+                            is ToolsDestination.Reports ->
+                                ReportsListPage(
+                                    backend = backend,
+                                    kind = current.kind,
+                                    onOpenReport = { toolsDestination = ToolsDestination.ReportDetail(current.kind, it) },
+                                )
+                            is ToolsDestination.ReportDetail ->
+                                ReportDetailPage(
+                                    backend = backend,
+                                    kind = current.kind,
+                                    id = current.id,
+                                    onOpenText = { name, label ->
+                                        toolsDestination =
+                                            ToolsDestination.ReportText(current.kind, current.id, name, label)
+                                    },
+                                    onDeleted = { toolsDestination = ToolsDestination.Reports(current.kind) },
+                                )
+                            is ToolsDestination.ReportText ->
+                                ReportTextPage(backend, current.kind, current.id, current.name)
+                        }
+                    else ->
+                        when (settingsDestination) {
+                            SettingsDestination.Home ->
+                                SettingsHomePage(onOpen = { settingsDestination = it })
+                            SettingsDestination.Appearance ->
+                                AppearancePage(
+                                    themeName = themeName,
+                                    onThemeChange = { next ->
+                                        themeName = next
+                                        themeScope.launch {
+                                            runCatching { saveUiPreferences(context, mapOf("theme" to next)) }
+                                        }
+                                    },
+                                )
+                            SettingsDestination.Service ->
+                                ServiceSettingsPage(backend, dashboardState.serviceStatus)
+                            SettingsDestination.Core ->
+                                CoreSettingsPage(backend, dashboardState.serviceStatus)
+                            SettingsDestination.Access -> AccessPage(backend)
+                            SettingsDestination.Backup ->
+                                BackupPage(
+                                    backend = backend,
+                                    onPreferencesRestored = {
+                                        themeName = readUiPreferences(context)["theme"] as? String ?: "system"
+                                    },
+                                )
+                        }
                 }
             }
         }
@@ -337,22 +513,6 @@ private fun DashboardPage(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(text = if (running) "停止" else "启动")
-            }
-        }
-    }
-}
-
-@Composable
-private fun PlaceholderPage(title: String) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding =
-            androidx.compose.foundation.layout.PaddingValues(16.dp),
-    ) {
-        item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "$title 待迁移")
-                Text(text = "本阶段仅占位，该页功能仍在原界面中使用。")
             }
         }
     }

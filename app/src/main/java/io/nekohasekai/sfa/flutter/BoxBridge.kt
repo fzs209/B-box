@@ -98,7 +98,7 @@ internal class BoxBridge(private val activity: BoxHost, messenger: BinaryMesseng
             )
         }
     }
-    private val reports = BoxReports(activity)
+    private val reports = BoxReports(activity) { name -> activity.pickDocument(name) }
     private val profiles = BoxProfiles(beforeApply = { ProfileContent.requireStableService(activity.serviceStatus.value) }) {
         recover -> withContext(Dispatchers.Main) { activity.applyProfile(recover = recover) }
     }
@@ -134,7 +134,7 @@ internal class BoxBridge(private val activity: BoxHost, messenger: BinaryMesseng
     private val qrScanner = BoxQrScanner(profiles::decode)
     private val preferences = activity.getSharedPreferences("flclash_ui", 0)
     private val webdav = BoxWebDAV(activity)
-    private val backups = BoxBackups(activity, ::settings, ::patchSettings,
+    private val backups = BoxBackups(activity, activity.serviceStatus, ::settings, ::patchSettings,
         { restart, recover -> withContext(Dispatchers.Main) { activity.applyProfile(restart, recover) } }, ::publishNodes, ::emit, webdav)
     private val rates = object : CommandClient.Handler {
         override fun updateStatus(status: StatusMessage) {

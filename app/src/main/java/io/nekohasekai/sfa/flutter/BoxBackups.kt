@@ -19,7 +19,8 @@ import java.util.Date
 import java.util.UUID
 
 internal class BoxBackups(
-    private val activity: BoxHost,
+    private val context: android.content.Context,
+    private val serviceStatus: kotlinx.coroutines.flow.StateFlow<Status>,
     private val readSettings: () -> Map<String, Any?>,
     private val writeSettings: suspend (Map<String, Any?>) -> Unit,
     private val applySelected: suspend (restart: Boolean, recover: Boolean) -> Unit,
@@ -27,8 +28,8 @@ internal class BoxBackups(
     private val emit: (String, Any?) -> Unit,
     private val webdav: BoxWebDAV,
 ) {
-    private val preferences = activity.getSharedPreferences("flclash_ui", 0)
-    private val terminal = BoxTerminalSettings(activity)
+    private val preferences = context.getSharedPreferences("flclash_ui", 0)
+    private val terminal = BoxTerminalSettings(context)
 
     private fun origin(): String = preferences.getString("backupOrigin", null) ?: UUID.randomUUID().toString().also {
         check(preferences.edit().putString("backupOrigin", it).commit()) { "Unable to save backup identity" }
@@ -122,7 +123,7 @@ internal class BoxBackups(
         try {
             val count = ProfileContent.mutex.withLock {
                 val entries = validate(backup, scope)
-                ProfileContent.requireStableService(activity.serviceStatus.value)
+                ProfileContent.requireStableService(serviceStatus.value)
                 Restore(backup, entries, full = scope == "all", overriding = overriding, previous = priorState()).run()
             }
             UpdateProfileWork.reconfigureUpdater()
@@ -145,7 +146,7 @@ internal class BoxBackups(
     }
 
     private suspend fun priorState() = PriorState(
-        running = activity.serviceStatus.value == Status.Started,
+        running = serviceStatus.value == Status.Started,
         profiles = ProfileManager.list(),
         servers = RemoteServerManager.list(),
         selection = Settings.selectedProfile,
@@ -177,7 +178,7 @@ internal class BoxBackups(
         private val overriding: Boolean,
         private val previous: PriorState,
     ) {
-        private val staging = File(activity.cacheDir, "restore-${UUID.randomUUID()}").also {
+        private val staging = File(context.cacheDir, "restore-${UUID.randomUUID()}").also {
             check(it.mkdirs()) { "Unable to stage restore" }
         }
 
@@ -206,7 +207,7 @@ internal class BoxBackups(
 
         /** Writes the backup and returns the resulting profiles. The caller holds [ProfileContent.snapshotMutex]. */
         private suspend fun write(): List<Profile> {
-            ProfileContent.requireStableService(activity.serviceStatus.value)
+            ProfileContent.requireStableService(serviceStatus.value)
             ProfileManager.transaction {
                 restoreProfiles()
                 if (full) restoreServers()
@@ -230,7 +231,7 @@ internal class BoxBackups(
                 require(existing == null || restored.none { it.id == existing.id }) { "Backup contains conflicting profile identities" }
                 val profile = existing?.let(::copyProfile) ?: Profile()
                 val file = existing?.let { File(it.typed.path) }
-                    ?: File(File(activity.filesDir, "configs").apply { mkdirs() }, "${key ?: UUID.randomUUID()}.json")
+                    ?: File(File(context.filesDir, "configs").apply { mkdirs() }, "${key ?: UUID.randomUUID()}.json")
                 keepOriginal(file)
                 ProfileContent.write(file, entry["content"] as String)
                 val url = entry["url"] as? String ?: ""

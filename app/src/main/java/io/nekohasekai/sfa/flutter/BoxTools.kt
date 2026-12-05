@@ -48,7 +48,7 @@ internal class BoxTools(private val activity: BoxHost, private val emit: (String
     private val jobs = mutableListOf<Job>()
     private val usbController = BoxUsb(activity)
     private val ssh = BoxSSH(scope, tailscale, emit)
-    private val terminalSettings = BoxTerminalSettings(activity)
+    private val terminalSettings = BoxTerminalSettings(activity, { activity.pickDocument() }, activity::readDocument)
     private var inboxTag: String? = null
     private var sessionKey: Long? = null
     private val detailsVisible = MutableStateFlow(false)
